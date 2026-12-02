@@ -292,8 +292,12 @@ export class ToolbarComponent {
   readonly openSettings = output<void>();
 
   protected insertRow(where: 'above' | 'below'): void {
-    const row = this.doc.selection()?.row ?? 0;
-    this.doc.insertRow(where === 'above' ? row : row + 1);
+    const selection = this.doc.selection();
+    const row = selection?.row ?? 0;
+    const col = selection?.col ?? 0;
+    const at = where === 'above' ? row : row + 1;
+    this.doc.insertRow(at);
+    this.doc.focusPosition(at, col);
   }
 
   protected duplicateRow(): void {
@@ -302,17 +306,28 @@ export class ToolbarComponent {
   }
 
   protected insertColumn(where: 'left' | 'right'): void {
-    const col = this.doc.selection()?.col ?? 0;
-    this.doc.insertColumn(where === 'left' ? col : col + 1);
+    const selection = this.doc.selection();
+    const col = selection?.col ?? 0;
+    const at = where === 'left' ? col : col + 1;
+    this.doc.insertColumn(at);
+    this.doc.focusPosition(selection?.row ?? 0, at);
   }
 
   protected deleteRow(): void {
-    const row = this.doc.selection()?.row ?? 0;
-    this.doc.deleteRow(row);
+    const selection = this.doc.selection();
+    const row = selection?.row ?? 0;
+    const col = selection?.col ?? 0;
+    if (this.doc.deleteRow(row)) {
+      this.doc.focusPosition(Math.min(row, this.doc.rowCount() - 1), col);
+    }
   }
 
   protected deleteColumn(): void {
-    const col = this.doc.selection()?.col ?? 0;
-    this.doc.deleteColumn(col);
+    const selection = this.doc.selection();
+    const col = selection?.col ?? 0;
+    const row = selection?.row ?? 0;
+    if (this.doc.deleteColumn(col)) {
+      this.doc.focusPosition(row, Math.min(col, this.doc.colCount() - 1));
+    }
   }
 }

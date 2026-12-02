@@ -2,6 +2,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  HostListener,
   afterNextRender,
   computed,
   effect,
@@ -13,6 +14,7 @@ import { columnLetter, parseCsv } from '../core/csv';
 import { DocumentService } from '../core/services/document.service';
 import { SettingsService } from '../core/services/settings.service';
 import { CellValueDirective } from '../shared/cell-value.directive';
+import { IconComponent } from '../shared/icon.component';
 
 const ROW_HEIGHT = 30;
 const HEADER_HEIGHT = 44;
@@ -20,9 +22,15 @@ const ROW_NUMBER_WIDTH = 54;
 const COLUMN_WIDTH = 180;
 const OVERSCAN = 6;
 
+interface RowMenuState {
+  row: number;
+  x: number;
+  y: number;
+}
+
 @Component({
   selector: 'app-csv-grid',
-  imports: [CellValueDirective],
+  imports: [CellValueDirective, IconComponent],
   template: `
     <div class="grid-scroll" #viewport (scroll)="onScroll($event)">
       <div
@@ -51,14 +59,26 @@ const OVERSCAN = 6;
             class="grid-row"
             [class.is-alt]="row % 2 === 1"
             [class.is-header]="isHeaderRow(row)"
+            [class.is-active]="isActiveRow(row)"
             [style.grid-template-columns]="template()"
           >
             <div
               class="row-num"
-              [title]="isHeaderRow(row) ? 'Linha de cabeçalho' : 'Linha ' + (row + 1)"
+              [title]="(isHeaderRow(row) ? 'Linha de cabeçalho' : 'Linha ' + (row + 1)) + ' — botão direito para opções'"
               (click)="focusCell(row, 0)"
+              (contextmenu)="onRowContextMenu(row, $event)"
             >
-              {{ row + 1 }}
+              <button
+                type="button"
+                class="row-options"
+                (click)="openRowMenuFromButton(row, $event)"
+                [attr.aria-label]="'Opções da linha ' + (row + 1)"
+                aria-haspopup="menu"
+                [attr.aria-expanded]="rowMenu()?.row === row"
+              >
+                <app-icon name="more" [size]="14" />
+              </button>
+              <span class="row-index">{{ row + 1 }}</span>
             </div>
 
             @for (col of columns(); track col) {
@@ -85,6 +105,59 @@ const OVERSCAN = 6;
         <div class="spacer" [style.height.px]="bottomPad()"></div>
       </div>
     </div>
+
+    @if (rowMenu(); as menu) {
+      <div
+        class="row-menu-layer"
+        (click)="closeRowMenu()"
+        (contextmenu)="onRowMenuLayerContext($event)"
+      >
+        <div
+          #rowMenuPanel
+          class="row-menu"
+          role="menu"
+          [attr.aria-label]="'Opções da linha ' + (menu.row + 1)"
+          [style.left.px]="menu.x"
+          [style.top.px]="menu.y"
+          (click)="$event.stopPropagation()"
+          (keydown)="onRowMenuKeydown($event)"
+        >
+          <div class="row-menu-head">
+            <span>Linha {{ menu.row + 1 }}</span>
+            @if (isHeaderRow(menu.row)) {
+              <span class="row-menu-tag">cabeçalho</span>
+            }
+          </div>
+
+          <button type="button" role="menuitem" (click)="duplicateFromMenu()">
+            <app-icon name="rowDuplicate" [size]="15" />
+            <span>Duplicar linha</span>
+            <kbd>Ctrl+D</kbd>
+          </button>
+          <button type="button" role="menuitem" (click)="insertFromMenu('above')">
+            <app-icon name="rowAbove" [size]="15" />
+            <span>Adicionar linha acima</span>
+          </button>
+          <button type="button" role="menuitem" (click)="insertFromMenu('below')">
+            <app-icon name="rowBelow" [size]="15" />
+            <span>Adicionar linha abaixo</span>
+          </button>
+
+          <div class="row-menu-sep" role="separator"></div>
+
+          <button
+            type="button"
+            role="menuitem"
+            class="is-danger"
+            [disabled]="doc.rowCount() <= 1"
+            (click)="deleteFromMenu()"
+          >
+            <app-icon name="rowDelete" [size]="15" />
+            <span>Excluir linha</span>
+          </button>
+        </div>
+      </div>
+    }
   `,
   styles: `
     :host {
@@ -211,6 +284,10 @@ const OVERSCAN = 6;
       background: var(--header-row-bg);
     }
 
+    .grid-row.is-active {
+      background: var(--row-active);
+    }
+
     .row-num {
       position: sticky;
       left: 0;
@@ -237,6 +314,68 @@ const OVERSCAN = 6;
       background: var(--header-row-bg);
       color: var(--accent-strong);
       font-weight: 700;
+    }
+
+    .grid-row.is-active .row-num {
+      background: var(--row-active);
+      color: var(--accent-strong);
+    }
+
+    .grid-row.is-active .row-num::before {
+      content: '';
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      width: 2px;
+      border-radius: 0 2px 2px 0;
+      background: var(--accent);
+    }
+
+    .row-options {
+      position: absolute;
+      top: 4px;
+      left: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 22px;
+      padding: 0;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--faint);
+      opacity: 0;
+      cursor: pointer;
+      transition:
+        opacity 100ms ease,
+        background 100ms ease,
+        color 100ms ease;
+    }
+
+    .grid-row:hover .row-options,
+    .grid-row.is-active .row-options,
+    .row-options:focus-visible {
+      opacity: 1;
+    }
+
+    .grid-row.is-active .row-options {
+      opacity: 0.72;
+    }
+
+    .grid-row.is-active .row-options:hover,
+    .grid-row.is-active .row-options:focus-visible {
+      opacity: 1;
+    }
+
+    .row-options:hover {
+      background: var(--hover);
+      color: var(--ink);
+    }
+
+    .row-index {
+      pointer-events: none;
     }
 
     .cell {
@@ -283,6 +422,121 @@ const OVERSCAN = 6;
       background: var(--selection-bg);
       color: var(--selection-ink);
     }
+
+    .row-menu-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 240;
+    }
+
+    .row-menu {
+      position: fixed;
+      width: 244px;
+      padding: 5px;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      background: var(--panel-2);
+      box-shadow: var(--shadow-lg);
+      animation: row-menu-in 120ms ease-out;
+      transform-origin: top left;
+    }
+
+    @keyframes row-menu-in {
+      from {
+        opacity: 0;
+        transform: translateY(-3px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .row-menu-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px 7px;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--faint);
+    }
+
+    .row-menu-tag {
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      font-size: 8px;
+      letter-spacing: 0.06em;
+    }
+
+    .row-menu button[role='menuitem'] {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      height: 32px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .row-menu button[role='menuitem'] span {
+      flex: 1;
+    }
+
+    .row-menu button[role='menuitem']:hover,
+    .row-menu button[role='menuitem']:focus,
+    .row-menu button[role='menuitem']:focus-visible {
+      background: var(--hover);
+      color: var(--ink);
+      outline: none;
+    }
+
+    .row-menu button[role='menuitem'] kbd {
+      padding: 1px 5px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--panel);
+      color: var(--faint);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 500;
+    }
+
+    .row-menu button[role='menuitem'].is-danger {
+      color: var(--danger);
+    }
+
+    .row-menu button[role='menuitem'].is-danger:hover,
+    .row-menu button[role='menuitem'].is-danger:focus,
+    .row-menu button[role='menuitem'].is-danger:focus-visible {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .row-menu button[role='menuitem']:disabled {
+      opacity: 0.4;
+      background: transparent;
+      color: var(--muted);
+      cursor: default;
+    }
+
+    .row-menu-sep {
+      height: 1px;
+      margin: 4px 2px;
+      background: var(--line);
+    }
   `,
 })
 export class CsvGridComponent {
@@ -292,6 +546,9 @@ export class CsvGridComponent {
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly viewport = viewChild<ElementRef<HTMLDivElement>>('viewport');
+  private readonly rowMenuPanel = viewChild<ElementRef<HTMLDivElement>>('rowMenuPanel');
+
+  protected readonly rowMenu = signal<RowMenuState | null>(null);
 
   private readonly scrollTop = signal(0);
   private readonly viewportHeight = signal(420);
@@ -349,6 +606,8 @@ export class CsvGridComponent {
         return;
       }
 
+      this.closeRowMenu();
+
       window.setTimeout(() => {
         const element = this.viewport()?.nativeElement;
         if (element) {
@@ -366,6 +625,8 @@ export class CsvGridComponent {
       if (tick === 0) {
         return;
       }
+
+      this.closeRowMenu();
 
       window.setTimeout(() => {
         const selection = this.doc.selection();
@@ -385,8 +646,161 @@ export class CsvGridComponent {
     return selection?.row === row && selection.col === col;
   }
 
+  protected isActiveRow(row: number): boolean {
+    return this.doc.selection()?.row === row;
+  }
+
+  protected onRowContextMenu(row: number, event: MouseEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.openRowMenuAt(row, event.clientX, event.clientY);
+  }
+
+  protected openRowMenuFromButton(row: number, event: MouseEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const rowNumber = (event.currentTarget as HTMLElement).closest('.row-num');
+    const rect = rowNumber?.getBoundingClientRect();
+    if (rect) {
+      this.openRowMenuAt(row, rect.right + 6, rect.top);
+    } else {
+      this.openRowMenuAt(row, event.clientX, event.clientY);
+    }
+  }
+
+  protected closeRowMenu(): void {
+    this.rowMenu.set(null);
+  }
+
+  protected onRowMenuLayerContext(event: MouseEvent): void {
+    event.preventDefault();
+    this.closeRowMenu();
+  }
+
+  protected onRowMenuKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeRowMenu();
+      return;
+    }
+
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') {
+      return;
+    }
+
+    const panel = event.currentTarget as HTMLElement;
+    const items = Array.from(
+      panel.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)'),
+    );
+
+    if (items.length === 0) {
+      return;
+    }
+
+    event.preventDefault();
+    const current = items.indexOf(document.activeElement as HTMLButtonElement);
+    let next = 0;
+
+    if (event.key === 'End') {
+      next = items.length - 1;
+    } else if (event.key === 'ArrowUp') {
+      next = current <= 0 ? items.length - 1 : current - 1;
+    } else if (event.key === 'ArrowDown') {
+      next = current < 0 || current >= items.length - 1 ? 0 : current + 1;
+    }
+
+    items[next]?.focus();
+  }
+
+  protected duplicateFromMenu(): void {
+    const menu = this.rowMenu();
+    if (!menu) {
+      return;
+    }
+
+    this.closeRowMenu();
+    this.doc.duplicateRow(menu.row);
+  }
+
+  protected insertFromMenu(where: 'above' | 'below'): void {
+    const menu = this.rowMenu();
+    if (!menu) {
+      return;
+    }
+
+    const col = this.doc.selection()?.col ?? 0;
+    const at = where === 'above' ? menu.row : menu.row + 1;
+    this.closeRowMenu();
+    this.doc.insertRow(at);
+    this.doc.focusPosition(at, col);
+  }
+
+  protected deleteFromMenu(): void {
+    const menu = this.rowMenu();
+    if (!menu) {
+      return;
+    }
+
+    const col = this.doc.selection()?.col ?? 0;
+    this.closeRowMenu();
+
+    if (this.doc.deleteRow(menu.row)) {
+      this.doc.focusPosition(Math.min(menu.row, this.doc.rowCount() - 1), col);
+    }
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  protected onWindowKeydown(event: KeyboardEvent): void {
+    if (!this.rowMenu()) {
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeRowMenu();
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd') {
+      this.closeRowMenu();
+    }
+  }
+
+  @HostListener('window:resize')
+  protected onWindowResize(): void {
+    if (this.rowMenu()) {
+      this.closeRowMenu();
+    }
+  }
+
+  private openRowMenuAt(row: number, x: number, y: number): void {
+    this.doc.commitCellEdit();
+
+    const col = Math.min(this.doc.selection()?.col ?? 0, this.doc.colCount() - 1);
+    this.doc.selection.set({ row, col });
+
+    const width = 244;
+    const height = 224;
+    const margin = 8;
+    const left = Math.min(Math.max(margin, x), window.innerWidth - width - margin);
+    const top = Math.min(Math.max(margin, y), window.innerHeight - height - margin);
+
+    this.rowMenu.set({ row, x: left, y: top });
+
+    window.setTimeout(() => {
+      this.rowMenuPanel()
+        ?.nativeElement.querySelector<HTMLButtonElement>(
+          'button[role="menuitem"]:not(:disabled)',
+        )
+        ?.focus();
+    });
+  }
+
   protected onScroll(event: Event): void {
     this.scrollTop.set((event.target as HTMLElement).scrollTop);
+    if (this.rowMenu()) {
+      this.closeRowMenu();
+    }
   }
 
   protected onCellFocus(row: number, col: number): void {
@@ -400,6 +814,13 @@ export class CsvGridComponent {
 
   protected onCellKeydown(row: number, col: number, event: KeyboardEvent): void {
     if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) {
+      return;
+    }
+
+    if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+      event.preventDefault();
+      const rect = (event.target as HTMLElement).getBoundingClientRect();
+      this.openRowMenuAt(row, rect.left + 8, rect.bottom);
       return;
     }
 

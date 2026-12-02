@@ -1,6 +1,6 @@
 {
   "name": "csv-studio",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Editor de arquivos CSV para desktop, feito com Angular e Electron.",
   "author": {
     "name": "Jose",

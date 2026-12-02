@@ -167,6 +167,12 @@ export class DocumentService {
     });
   }
 
+  /** Seleciona a célula e pede para a grade mover o foco para ela. */
+  focusPosition(row: number, col: number): void {
+    this.select(row, col);
+    this.focusTick.update((tick) => tick + 1);
+  }
+
   isInside(row: number, col: number): boolean {
     return row >= 0 && row < this.rowCount() && col >= 0 && col < this.colCount();
   }
@@ -272,11 +278,7 @@ export class DocumentService {
     this.bump();
 
     const currentCol = this.selection()?.col ?? 0;
-    this.selection.set({
-      row: insertAt,
-      col: clamp(currentCol, 0, this.colCount() - 1),
-    });
-    this.focusTick.update((tick) => tick + 1);
+    this.focusPosition(insertAt, currentCol);
     return true;
   }
 

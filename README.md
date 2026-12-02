@@ -24,6 +24,8 @@ O executável não tem assinatura de código; o Windows SmartScreen pode pedir c
 - Grade editável com virtualização de linhas, navegação por teclado e colagem de blocos vindos do Excel.
 - Inserir e excluir linhas/colunas; desfazer e refazer até 250 alterações.
 - **Duplicar a linha selecionada** com um botão na barra ou `Ctrl+D`.
+- **Destaque suave na linha ativa**, deixando claro onde você está sem competir com a célula selecionada.
+- **Menu de contexto na linha** (botão direito no número ou clique no `⋮`): duplicar, adicionar linha acima/abaixo e excluir.
 - **Separador global**: vírgula, ponto e vírgula, tabulação, pipe ou caractere personalizado.
 - Detecção automática do separador ao abrir (pode ser desligada nas configurações).
 - Formato de saída ajustável: aspas, LF/CRLF, BOM UTF-8 e primeira linha como cabeçalho.
@@ -113,6 +115,19 @@ O separador é uma preferência única, usada tanto na leitura quanto na gravaç
 
 O botão **Detectar do arquivo** nas configurações faz a mesma análise sob demanda.
 
+## Linha ativa e menu de contexto
+
+A linha da célula selecionada recebe um destaque suave, mais discreto que o destaque da célula. O número da linha mostra uma barrinha de acento e, ao passar o mouse, um botão `⋮`.
+
+Clique com o **botão direito no número da linha** (ou no `⋮`) para abrir o menu de contexto:
+
+- **Duplicar linha** (`Ctrl+D`)
+- **Adicionar linha acima**
+- **Adicionar linha abaixo**
+- **Excluir linha** (desabilitado quando resta apenas uma linha)
+
+![Menu de contexto da linha](docs/row-menu.png)
+
 ## Atalhos
 
 | Ação | Atalho |
@@ -174,6 +189,12 @@ O conteúdo dos arquivos é sempre lido e gravado em **UTF-8**. A opção de BOM
 O renderer roda com `contextIsolation`, `sandbox` e sem `nodeIntegration`. Todo acesso a arquivos e configurações passa por IPC explícito no processo principal, e a janela tem uma Content Security Policy restritiva.
 
 ## Versões
+
+### 1.2.0
+
+- Destaque suave na linha inteira da célula ativa.
+- Menu de contexto no número da linha (botão direito ou `⋮`) com duplicar, adicionar acima, adicionar abaixo e excluir.
+- Foco automático na nova linha ao inserir, duplicar ou excluir pela barra de ferramentas.
 
 ### 1.1.0
 
