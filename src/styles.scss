@@ -22,6 +22,8 @@
   --accent-strong: #08695c;
   --accent-soft: #dcf3ee;
   --accent-ink: #ffffff;
+  --selection-bg: #0d7d6e;
+  --selection-ink: #ffffff;
 
   --danger: #b8403a;
   --danger-soft: #fbe8e6;
@@ -62,6 +64,8 @@
   --accent-strong: #6adbc5;
   --accent-soft: #113a32;
   --accent-ink: #06120e;
+  --selection-bg: #35c2aa;
+  --selection-ink: #04120e;
 
   --danger: #f08076;
   --danger-soft: #3d1f1c;
@@ -124,8 +128,8 @@ input:focus-visible {
 }
 
 ::selection {
-  background: var(--accent-soft);
-  color: var(--ink);
+  background: var(--selection-bg);
+  color: var(--selection-ink);
 }
 
 code,

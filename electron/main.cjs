@@ -87,6 +87,11 @@ function buildMenu() {
       submenu: [
         { label: 'Desfazer', accelerator: 'CmdOrCtrl+Z', click: () => sendMenuAction('undo') },
         { label: 'Refazer', accelerator: 'CmdOrCtrl+Y', click: () => sendMenuAction('redo') },
+        {
+          label: 'Duplicar linha',
+          accelerator: 'CmdOrCtrl+D',
+          click: () => sendMenuAction('duplicate-row'),
+        },
         { type: 'separator' },
         { role: 'cut', label: 'Recortar' },
         { role: 'copy', label: 'Copiar' },

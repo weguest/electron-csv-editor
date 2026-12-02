@@ -10,7 +10,7 @@ export interface CellPosition {
 
 type HistoryEntry =
   | { kind: 'cell'; row: number; col: number; before: string; after: string }
-  | { kind: 'row-insert'; index: number }
+  | { kind: 'row-insert'; index: number; values?: string[] }
   | { kind: 'row-delete'; index: number; values: string[] }
   | { kind: 'col-insert'; index: number }
   | { kind: 'col-delete'; index: number; values: string[] }
@@ -70,6 +70,7 @@ export class DocumentService {
   readonly hasDocument = signal(false);
   readonly documentToken = signal(0);
   readonly selection = signal<CellPosition | null>(null);
+  readonly focusTick = signal(0);
   readonly canUndo = computed(() => this.pendingActive() || this.undoAvailable());
   readonly canRedo = computed(() => !this.pendingActive() && this.redoAvailable());
 
@@ -250,6 +251,35 @@ export class DocumentService {
     this.insertRow(this.rowCount());
   }
 
+  /**
+   * Duplica a linha indicada logo abaixo dela. A cópia inteira vira um único
+   * passo de undo e a nova linha fica selecionada.
+   */
+  duplicateRow(index: number): boolean {
+    if (index < 0 || index >= this.rowCount()) {
+      return false;
+    }
+
+    this.commitCellEdit();
+
+    const source = this.data[index];
+    const copy = source.slice();
+    const insertAt = index + 1;
+
+    this.data.splice(insertAt, 0, copy);
+    this.pushHistory({ kind: 'row-insert', index: insertAt, values: copy.slice() });
+    this.dirty.set(true);
+    this.bump();
+
+    const currentCol = this.selection()?.col ?? 0;
+    this.selection.set({
+      row: insertAt,
+      col: clamp(currentCol, 0, this.colCount() - 1),
+    });
+    this.focusTick.update((tick) => tick + 1);
+    return true;
+  }
+
   deleteRow(index: number): boolean {
     if (this.rowCount() <= 1 || index < 0 || index >= this.rowCount()) {
       return false;
@@ -425,7 +455,9 @@ export class DocumentService {
         this.data.splice(
           entry.index,
           0,
-          Array.from({ length: this.colCount() }, () => ''),
+          entry.values
+            ? entry.values.slice()
+            : Array.from({ length: this.colCount() }, () => ''),
         );
         break;
       case 'row-delete':

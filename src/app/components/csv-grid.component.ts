@@ -280,8 +280,8 @@ const OVERSCAN = 6;
     }
 
     .cell input::selection {
-      background: var(--accent-soft);
-      color: var(--ink);
+      background: var(--selection-bg);
+      color: var(--selection-ink);
     }
   `,
 })
@@ -358,6 +358,20 @@ export class CsvGridComponent {
         }
         const selection = this.doc.selection();
         this.focusCell(selection?.row ?? 0, selection?.col ?? 0);
+      }, 30);
+    });
+
+    effect(() => {
+      const tick = this.doc.focusTick();
+      if (tick === 0) {
+        return;
+      }
+
+      window.setTimeout(() => {
+        const selection = this.doc.selection();
+        if (selection) {
+          this.focusCell(selection.row, selection.col);
+        }
       }, 30);
     });
   }

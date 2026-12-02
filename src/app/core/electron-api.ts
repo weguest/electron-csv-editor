@@ -5,6 +5,7 @@ export type MenuAction =
   | 'save-as'
   | 'undo'
   | 'redo'
+  | 'duplicate-row'
   | 'settings';
 
 export interface OpenedFilePayload {

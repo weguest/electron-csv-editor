@@ -91,6 +91,16 @@ import { IconComponent } from '../shared/icon.component';
         </button>
         <button
           type="button"
+          class="icon-btn"
+          [disabled]="!doc.hasDocument()"
+          (click)="duplicateRow()"
+          title="Duplicar linha selecionada (Ctrl+D)"
+          aria-label="Duplicar linha"
+        >
+          <app-icon name="rowDuplicate" [size]="16" />
+        </button>
+        <button
+          type="button"
           class="icon-btn danger-hover"
           [disabled]="!doc.hasDocument() || doc.rowCount() <= 1"
           (click)="deleteRow()"
@@ -284,6 +294,11 @@ export class ToolbarComponent {
   protected insertRow(where: 'above' | 'below'): void {
     const row = this.doc.selection()?.row ?? 0;
     this.doc.insertRow(where === 'above' ? row : row + 1);
+  }
+
+  protected duplicateRow(): void {
+    const row = this.doc.selection()?.row ?? 0;
+    this.doc.duplicateRow(row);
   }
 
   protected insertColumn(where: 'left' | 'right'): void {

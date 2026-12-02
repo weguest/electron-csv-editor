@@ -19,6 +19,7 @@ const ICONS = {
   sliders: ['M4 7h9', 'M17 7h3', 'M4 17h3', 'M11 17h9', 'M15 4v6', 'M9 14v6'],
   rowAbove: ['M4 5h16', 'M12 10v9', 'M8 14h8'],
   rowBelow: ['M4 19h16', 'M12 5v9', 'M8 9.5h8'],
+  rowDuplicate: ['M9 9h11v11H9z', 'M5 15H4V4h11v1'],
   rowDelete: [
     'M4 7h16',
     'M9 7V4h6v3',

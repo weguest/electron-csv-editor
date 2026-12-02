@@ -245,6 +245,10 @@ export class App {
         event.preventDefault();
         this.doc.redo();
         break;
+      case 'd':
+        event.preventDefault();
+        this.duplicateSelectedRow();
+        break;
       case ',':
         event.preventDefault();
         this.openSettings();
@@ -420,6 +424,15 @@ export class App {
     }
   }
 
+  private duplicateSelectedRow(): void {
+    if (!this.doc.hasDocument()) {
+      return;
+    }
+
+    const row = this.doc.selection()?.row ?? 0;
+    this.doc.duplicateRow(row);
+  }
+
   private async confirmDiscard(): Promise<boolean> {
     if (!this.doc.hasDocument() || !this.doc.dirty()) {
       return true;
@@ -479,6 +492,9 @@ export class App {
         break;
       case 'redo':
         this.doc.redo();
+        break;
+      case 'duplicate-row':
+        this.duplicateSelectedRow();
         break;
       case 'settings':
         this.openSettings();

@@ -23,6 +23,7 @@ O executável não tem assinatura de código; o Windows SmartScreen pode pedir c
 - Arrastar e soltar arquivos na janela; também abre arquivos passados por linha de comando ou pelo "Abrir com" do Windows.
 - Grade editável com virtualização de linhas, navegação por teclado e colagem de blocos vindos do Excel.
 - Inserir e excluir linhas/colunas; desfazer e refazer até 250 alterações.
+- **Duplicar a linha selecionada** com um botão na barra ou `Ctrl+D`.
 - **Separador global**: vírgula, ponto e vírgula, tabulação, pipe ou caractere personalizado.
 - Detecção automática do separador ao abrir (pode ser desligada nas configurações).
 - Formato de saída ajustável: aspas, LF/CRLF, BOM UTF-8 e primeira linha como cabeçalho.
@@ -122,6 +123,7 @@ O botão **Detectar do arquivo** nas configurações faz a mesma análise sob de
 | Salvar como | `Ctrl+Shift+S` |
 | Desfazer | `Ctrl+Z` |
 | Refazer | `Ctrl+Y` / `Ctrl+Shift+Z` |
+| Duplicar linha selecionada | `Ctrl+D` |
 | Configurações | `Ctrl+,` |
 | Próxima célula | `Tab` |
 | Linha abaixo / acima | `Enter` / `Shift+Enter` |
@@ -172,6 +174,11 @@ O conteúdo dos arquivos é sempre lido e gravado em **UTF-8**. A opção de BOM
 O renderer roda com `contextIsolation`, `sandbox` e sem `nodeIntegration`. Todo acesso a arquivos e configurações passa por IPC explícito no processo principal, e a janela tem uma Content Security Policy restritiva.
 
 ## Versões
+
+### 1.1.0
+
+- Duplicação rápida da linha selecionada (botão na barra, menu Editar e `Ctrl+D`), com desfazer/refazer.
+- Contraste corrigido para texto selecionado no tema escuro.
 
 ### 1.0.0
 
