@@ -1,0 +1,492 @@
+import {
+  Component,
+  DestroyRef,
+  HostListener,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { AppSettings } from './core/settings';
+import {
+  columnLetter,
+  detectSeparator,
+  eolLabel,
+  fileNameFromPath,
+  separatorLabel,
+  separatorShortLabel,
+} from './core/csv';
+import { MenuAction, getCsvApi } from './core/electron-api';
+import { ConfirmService } from './core/services/confirm.service';
+import { DocumentService } from './core/services/document.service';
+import { FileService, OpenedFile, SavedFile } from './core/services/file.service';
+import { SettingsService } from './core/services/settings.service';
+import { ToastService } from './core/services/toast.service';
+import { ConfirmDialogComponent } from './components/confirm-dialog.component';
+import { CsvGridComponent } from './components/csv-grid.component';
+import { SettingsDialogComponent } from './components/settings-dialog.component';
+import { ToastsComponent } from './components/toasts.component';
+import { ToolbarComponent } from './components/toolbar.component';
+import { IconComponent, IconName } from './shared/icon.component';
+
+@Component({
+  selector: 'app-root',
+  imports: [
+    ToolbarComponent,
+    CsvGridComponent,
+    SettingsDialogComponent,
+    ConfirmDialogComponent,
+    ToastsComponent,
+    IconComponent,
+  ],
+  templateUrl: './app.html',
+  styleUrl: './app.scss',
+})
+export class App {
+  protected readonly doc = inject(DocumentService);
+  protected readonly settings = inject(SettingsService);
+  protected readonly toast = inject(ToastService);
+
+  private readonly files = inject(FileService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly api = getCsvApi();
+
+  private dragDepth = 0;
+
+  protected readonly settingsOpen = signal(false);
+  protected readonly dragging = signal(false);
+
+  protected readonly separatorShortLabel = separatorShortLabel;
+  protected readonly separatorLabel = separatorLabel;
+  protected readonly eolLabel = eolLabel;
+
+  protected readonly selectionLabel = computed(() => {
+    const selection = this.doc.selection();
+    return selection ? `${columnLetter(selection.col)}${selection.row + 1}` : null;
+  });
+
+  protected readonly saveState = computed(() => {
+    if (!this.doc.hasDocument()) {
+      return '';
+    }
+    if (this.doc.dirty()) {
+      return 'Alterações não salvas';
+    }
+    return this.doc.filePath() ? 'Salvo' : 'Ainda não salvo';
+  });
+
+  protected readonly shapeSummary = computed(() => {
+    const rows = this.doc.rowCount();
+    const cols = this.doc.colCount();
+    return `${rows} ${rows === 1 ? 'linha' : 'linhas'} · ${cols} ${cols === 1 ? 'coluna' : 'colunas'}`;
+  });
+
+  protected readonly themeLabel = computed(() => {
+    switch (this.settings.settings().theme) {
+      case 'light':
+        return 'Claro';
+      case 'dark':
+        return 'Escuro';
+      default:
+        return 'Sistema';
+    }
+  });
+
+  protected readonly themeIcon = computed<IconName>(() => {
+    switch (this.settings.settings().theme) {
+      case 'light':
+        return 'sun';
+      case 'dark':
+        return 'moon';
+      default:
+        return 'monitor';
+    }
+  });
+
+  constructor() {
+    effect(() => {
+      const name = this.doc.fileName() ?? 'CSV Studio';
+      const dirty = this.doc.dirty();
+      const title = this.doc.hasDocument()
+        ? `${name}${dirty ? ' •' : ''} — CSV Studio`
+        : 'CSV Studio';
+
+      document.title = title;
+      this.api?.setTitle(title);
+      this.api?.setDirty(this.doc.hasDocument() && dirty);
+    });
+
+    if (this.api) {
+      const offMenu = this.api.onMenuAction((action) => this.handleMenuAction(action));
+      const offClose = this.api.onSaveAndClose(() => {
+        void this.saveAndClose();
+      });
+      const offOpen = this.api.onOpenFile((payload) => {
+        void this.openExternalFile(payload);
+      });
+
+      this.destroyRef.onDestroy(() => {
+        offMenu();
+        offClose();
+        offOpen();
+      });
+    }
+
+    afterNextRender(() => {
+      void this.openStartupFile();
+    });
+  }
+
+  protected themeTitle(): string {
+    return `Tema: ${this.themeLabel()} — clique para alternar`;
+  }
+
+  protected openSettings(): void {
+    this.settingsOpen.set(true);
+  }
+
+  protected async newDocument(): Promise<void> {
+    if (!(await this.confirmDiscard())) {
+      return;
+    }
+    this.doc.createNew();
+  }
+
+  protected async openFile(): Promise<void> {
+    if (!(await this.confirmDiscard())) {
+      return;
+    }
+
+    try {
+      const file = await this.files.openFile();
+      if (file) {
+        await this.loadOpenedFile(file);
+      }
+    } catch (error) {
+      this.toast.error('Não foi possível abrir o arquivo', errorMessage(error));
+    }
+  }
+
+  protected async save(): Promise<boolean> {
+    return this.persist(false);
+  }
+
+  protected async saveAs(): Promise<boolean> {
+    return this.persist(true);
+  }
+
+  protected async applySettings(next: AppSettings): Promise<void> {
+    const previous = this.settings.settings();
+
+    if (next.separator !== previous.separator && this.doc.hasDocument()) {
+      const result = await this.confirm.ask({
+        title: `Novo separador: ${separatorShortLabel(next.separator)}`,
+        message: 'Como aplicar o novo separador ao documento aberto?',
+        detail:
+          'Reinterpretar relê o último arquivo salvo usando o novo separador. Manter a tabela preserva os dados atuais e grava o arquivo convertido ao salvar.',
+        confirmLabel: 'Reinterpretar arquivo',
+        alternativeLabel: 'Manter a tabela',
+        cancelLabel: 'Cancelar',
+        tone: 'info',
+      });
+
+      if (result === 'cancel') {
+        return;
+      }
+
+      if (result === 'alternative' || !this.doc.reloadFromSource(next.separator)) {
+        this.doc.markDirty();
+      }
+    }
+
+    await this.settings.update(next);
+    this.settingsOpen.set(false);
+
+    if (next.separator !== previous.separator) {
+      this.toast.info('Separador atualizado', separatorLabel(next.separator));
+    }
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  protected onKeydown(event: KeyboardEvent): void {
+    const modifier = event.ctrlKey || event.metaKey;
+    if (!modifier) {
+      return;
+    }
+
+    if (document.querySelector('dialog[open]')) {
+      return;
+    }
+
+    switch (event.key.toLowerCase()) {
+      case 'n':
+        event.preventDefault();
+        void this.newDocument();
+        break;
+      case 'o':
+        event.preventDefault();
+        void this.openFile();
+        break;
+      case 's':
+        event.preventDefault();
+        void (event.shiftKey ? this.saveAs() : this.save());
+        break;
+      case 'z':
+        event.preventDefault();
+        if (event.shiftKey) {
+          this.doc.redo();
+        } else {
+          this.doc.undo();
+        }
+        break;
+      case 'y':
+        event.preventDefault();
+        this.doc.redo();
+        break;
+      case ',':
+        event.preventDefault();
+        this.openSettings();
+        break;
+      default:
+        break;
+    }
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  protected onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!this.api && this.doc.dirty()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
+
+  protected onDragEnter(event: DragEvent): void {
+    if (!this.hasFiles(event)) {
+      return;
+    }
+    this.dragDepth += 1;
+    this.dragging.set(true);
+  }
+
+  protected onDragOver(event: DragEvent): void {
+    if (!this.hasFiles(event)) {
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'copy';
+    }
+    if (!this.dragging()) {
+      this.dragging.set(true);
+    }
+  }
+
+  protected onDragLeave(): void {
+    this.dragDepth = Math.max(0, this.dragDepth - 1);
+    if (this.dragDepth === 0) {
+      this.dragging.set(false);
+    }
+  }
+
+  protected async onDrop(event: DragEvent): Promise<void> {
+    event.preventDefault();
+    this.dragDepth = 0;
+    this.dragging.set(false);
+
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    if (!(await this.confirmDiscard())) {
+      return;
+    }
+
+    try {
+      const opened = await this.readDroppedFile(file);
+      await this.loadOpenedFile(opened);
+    } catch (error) {
+      this.toast.error('Não foi possível abrir o arquivo', errorMessage(error));
+    }
+  }
+
+  private hasFiles(event: DragEvent): boolean {
+    return event.dataTransfer?.types.includes('Files') ?? false;
+  }
+
+  private async readDroppedFile(file: File): Promise<OpenedFile> {
+    if (this.api) {
+      try {
+        const path = this.api.getPathForFile(file);
+        if (path) {
+          return await this.files.readFromPath(path);
+        }
+      } catch {
+        // Sem caminho local: lê o conteúdo pelo navegador.
+      }
+    }
+
+    return { name: file.name, filePath: null, content: await file.text() };
+  }
+
+  private async loadOpenedFile(file: OpenedFile): Promise<void> {
+    const settings = this.settings.settings();
+
+    if (settings.autoDetectSeparator && file.content.trim()) {
+      const detected = detectSeparator(file.content, settings.separator);
+      if (detected !== settings.separator) {
+        await this.settings.update({ ...settings, separator: detected });
+        this.toast.info(
+          'Separador detectado',
+          `${separatorLabel(detected)}. A configuração global foi atualizada.`,
+        );
+      }
+    }
+
+    this.doc.loadFile(file);
+  }
+
+  private async openStartupFile(): Promise<void> {
+    if (!this.api) {
+      return;
+    }
+
+    try {
+      const startup = await this.api.getStartupFile();
+      if (!startup) {
+        return;
+      }
+
+      await this.loadOpenedFile({
+        name: fileNameFromPath(startup.filePath),
+        filePath: startup.filePath,
+        content: startup.content,
+      });
+    } catch (error) {
+      this.toast.error('Não foi possível abrir o arquivo inicial', errorMessage(error));
+    }
+  }
+
+  private async openExternalFile(payload: { filePath: string; content: string }): Promise<void> {
+    if (!(await this.confirmDiscard())) {
+      return;
+    }
+
+    try {
+      await this.loadOpenedFile({
+        name: fileNameFromPath(payload.filePath),
+        filePath: payload.filePath,
+        content: payload.content,
+      });
+    } catch (error) {
+      this.toast.error('Não foi possível abrir o arquivo', errorMessage(error));
+    }
+  }
+
+  private async persist(forceDialog: boolean): Promise<boolean> {
+    if (!this.doc.hasDocument()) {
+      return false;
+    }
+
+    this.doc.commitCellEdit();
+    const content = this.doc.serialize();
+    const currentPath = this.doc.filePath();
+
+    try {
+      let saved: SavedFile | null;
+
+      if (!forceDialog && currentPath) {
+        saved = await this.files.saveToPath(currentPath, content);
+      } else {
+        saved = await this.files.saveAs(
+          content,
+          this.doc.fileName() ?? 'documento.csv',
+          currentPath,
+        );
+      }
+
+      if (!saved) {
+        return false;
+      }
+
+      this.doc.markSaved(saved, content);
+      this.toast.success('Arquivo salvo', saved.name);
+      return true;
+    } catch (error) {
+      this.toast.error('Não foi possível salvar o arquivo', errorMessage(error));
+      return false;
+    }
+  }
+
+  private async confirmDiscard(): Promise<boolean> {
+    if (!this.doc.hasDocument() || !this.doc.dirty()) {
+      return true;
+    }
+
+    const result = await this.confirm.ask({
+      title: 'Alterações não salvas',
+      message: `Deseja salvar as alterações em “${this.doc.fileName() ?? 'documento'}” antes de continuar?`,
+      confirmLabel: 'Salvar',
+      alternativeLabel: 'Descartar',
+      cancelLabel: 'Cancelar',
+      tone: 'info',
+    });
+
+    if (result === 'cancel') {
+      return false;
+    }
+
+    if (result === 'alternative') {
+      return true;
+    }
+
+    return this.save();
+  }
+
+  private async saveAndClose(): Promise<void> {
+    if (this.doc.hasDocument() && this.doc.dirty()) {
+      const saved = await this.save();
+      if (!saved) {
+        return;
+      }
+    }
+
+    this.api?.closeConfirmed();
+  }
+
+  private handleMenuAction(action: MenuAction): void {
+    if (this.settingsOpen()) {
+      return;
+    }
+
+    switch (action) {
+      case 'new':
+        void this.newDocument();
+        break;
+      case 'open':
+        void this.openFile();
+        break;
+      case 'save':
+        void this.save();
+        break;
+      case 'save-as':
+        void this.saveAs();
+        break;
+      case 'undo':
+        this.doc.undo();
+        break;
+      case 'redo':
+        this.doc.redo();
+        break;
+      case 'settings':
+        this.openSettings();
+        break;
+    }
+  }
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

@@ -1,0 +1,219 @@
+<div
+  class="app-shell"
+  (dragenter)="onDragEnter($event)"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave()"
+  (drop)="onDrop($event)"
+>
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <rect x="3" y="3" width="18" height="18" rx="4" />
+          <path d="M3 9h18M9 9v12" />
+        </svg>
+      </span>
+      <span class="brand-copy">
+        <strong>CSV Studio</strong>
+        <small>editor de tabelas</small>
+      </span>
+    </div>
+
+    <div class="file-pill" [class.is-dirty]="doc.dirty()">
+      @if (doc.hasDocument()) {
+        <app-icon name="file" [size]="14" />
+        <span class="file-meta">
+          <span class="file-name" [title]="doc.fileName() ?? ''">{{ doc.fileName() }}</span>
+          @if (doc.filePath()) {
+            <span class="file-path" [title]="doc.filePath() ?? ''">{{ doc.filePath() }}</span>
+          } @else {
+            <span class="file-path">documento novo</span>
+          }
+        </span>
+        @if (doc.dirty()) {
+          <span class="dirty-dot" title="Alterações não salvas"></span>
+        }
+      } @else {
+        <app-icon name="file" [size]="14" />
+        <span class="file-name is-empty">Nenhum arquivo aberto</span>
+      }
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="openSettings()"
+        title="Configurações (Ctrl+,)"
+        aria-label="Configurações"
+      >
+        <app-icon name="sliders" [size]="17" />
+      </button>
+    </div>
+  </header>
+
+  <app-toolbar
+    (newFile)="newDocument()"
+    (openFile)="openFile()"
+    (save)="save()"
+    (saveAs)="saveAs()"
+    (openSettings)="openSettings()"
+  />
+
+  @if (doc.hasDocument()) {
+    <main class="workspace">
+      <app-csv-grid />
+    </main>
+  } @else {
+    <main class="welcome">
+      <div class="welcome-inner">
+        <section class="welcome-copy">
+          <p class="eyebrow">Editor de CSV local</p>
+          <h1>Planilhas em<br /><span>texto puro.</span></h1>
+          <p class="welcome-sub">
+            Abra, edite célula por célula e salve seus arquivos CSV sem sair do computador.
+            O separador é global e configurável — vírgula, ponto e vírgula, tabulação ou o
+            caractere que você quiser.
+          </p>
+
+          <div class="welcome-actions">
+            <button type="button" class="btn btn-primary btn-lg" (click)="openFile()">
+              <app-icon name="folder" [size]="16" />
+              Abrir CSV
+            </button>
+            <button type="button" class="btn btn-ghost btn-lg" (click)="newDocument()">
+              <app-icon name="filePlus" [size]="16" />
+              Novo documento
+            </button>
+          </div>
+
+          <p class="drag-note">
+            <app-icon name="upload" [size]="13" />
+            ou arraste um arquivo .csv, .tsv ou .txt para cá
+          </p>
+
+          <div class="feature-row">
+            <div class="feature">
+              <span>Separador global</span>
+              <p>Uma configuração para abrir e salvar, salva entre sessões.</p>
+            </div>
+            <div class="feature">
+              <span>Edição rápida</span>
+              <p>Enter, Tab e setas para navegar. Cole blocos direto do Excel.</p>
+            </div>
+            <div class="feature">
+              <span>Desfazer</span>
+              <p>Até 250 passos, incluindo linhas e colunas.</p>
+            </div>
+          </div>
+        </section>
+
+        <aside class="welcome-visual" aria-hidden="true">
+          <div class="preview-sheet">
+            <div class="preview-head">
+              <span class="dot"></span>
+              <span class="dot"></span>
+              <span class="dot"></span>
+              <span class="preview-title">vendas.csv</span>
+              <span class="preview-sep">sep ;</span>
+            </div>
+            <div class="preview-grid">
+              <div class="preview-row preview-header">
+                <span>produto</span>
+                <span>categoria</span>
+                <span>total</span>
+              </div>
+              <div class="preview-row">
+                <span>Café especial</span>
+                <span>Bebidas</span>
+                <span>48,00</span>
+              </div>
+              <div class="preview-row">
+                <span>Pão de fermentação</span>
+                <span>Padaria</span>
+                <span>22,50</span>
+              </div>
+              <div class="preview-row">
+                <span>Queijo serrano</span>
+                <span>Frios</span>
+                <span>36,90</span>
+              </div>
+              <div class="preview-row">
+                <span>Geleia artesanal</span>
+                <span>Mercearia</span>
+                <span>19,00</span>
+              </div>
+            </div>
+            <div class="preview-foot">
+              <span class="preview-cell-active">C5</span>
+              <span>4 linhas · 3 colunas</span>
+              <span class="preview-saved">salvo</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  }
+
+  <footer class="status-bar">
+    <button
+      type="button"
+      class="status-chip"
+      (click)="openSettings()"
+      title="Alterar o separador global"
+    >
+      <span>Sep</span>
+      <code>{{ separatorShortLabel(settings.settings().separator) }}</code>
+    </button>
+    <span class="status-item"><code>{{ settings.settings().quote }}</code> aspas</span>
+    <span class="status-item">{{ eolLabel(settings.settings().eol) }}</span>
+    <span class="status-item">{{ settings.settings().bom ? 'UTF-8 + BOM' : 'UTF-8' }}</span>
+
+    <span class="status-divider" aria-hidden="true"></span>
+
+    @if (doc.hasDocument()) {
+      <span class="status-item">{{ shapeSummary() }}</span>
+      @if (selectionLabel(); as cell) {
+        <span class="status-item cell-label" title="Célula selecionada">{{ cell }}</span>
+      }
+    } @else {
+      <span class="status-item">Pronto para abrir um arquivo</span>
+    }
+
+    <span class="status-spacer"></span>
+
+    @if (doc.hasDocument()) {
+      <span class="status-item dirty-state" [class.is-dirty]="doc.dirty()">
+        <span class="dot"></span>
+        {{ saveState() }}
+      </span>
+    }
+
+    <button
+      type="button"
+      class="status-chip theme-chip"
+      (click)="settings.cycleTheme()"
+      [title]="themeTitle()"
+    >
+      <app-icon [name]="themeIcon()" [size]="12" />
+      {{ themeLabel() }}
+    </button>
+  </footer>
+
+  @if (dragging()) {
+    <div class="drop-overlay">
+      <div class="drop-card">
+        <app-icon name="upload" [size]="30" />
+        <strong>Solte para abrir</strong>
+        <span>Arquivos .csv, .tsv ou .txt</span>
+      </div>
+    </div>
+  }
+
+  @if (settingsOpen()) {
+    <app-settings-dialog (close)="settingsOpen.set(false)" (apply)="applySettings($event)" />
+  }
+
+  <app-confirm-dialog />
+  <app-toasts />
+</div>
