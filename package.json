@@ -1,7 +1,7 @@
 {
-  "name": "csv-studio",
-  "version": "1.2.0",
-  "description": "Editor de arquivos CSV para desktop, feito com Angular e Electron.",
+  "name": "electron-csv-editor",
+  "version": "2.0.0",
+  "description": "Electron CSV Editor — editor de arquivos CSV para desktop, feito com Angular e Electron.",
   "author": {
     "name": "Jose",
     "email": "growthxlabs@gmail.com"
@@ -34,8 +34,8 @@
     "icon": "node scripts/make-icon.mjs"
   },
   "build": {
-    "appId": "com.mitech.csvstudio",
-    "productName": "CSV Studio",
+    "appId": "com.mitech.electroncsveditor",
+    "productName": "Electron CSV Editor",
     "copyright": "Copyright © 2026 Jose",
     "directories": {
       "output": "release",
@@ -60,13 +60,13 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "CSV Studio",
+      "shortcutName": "Electron CSV Editor",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "artifactName": "CSV-Studio-${version}-setup.${ext}"
+      "artifactName": "Electron-CSV-Editor-${version}-setup.${ext}"
     },
     "portable": {
-      "artifactName": "CSV-Studio-${version}-portable.${ext}"
+      "artifactName": "Electron-CSV-Editor-${version}-portable.${ext}"
     }
   },
   "private": true,

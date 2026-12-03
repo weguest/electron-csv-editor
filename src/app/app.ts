@@ -107,11 +107,11 @@ export class App {
 
   constructor() {
     effect(() => {
-      const name = this.doc.fileName() ?? 'CSV Studio';
+      const name = this.doc.fileName() ?? 'Electron CSV Editor';
       const dirty = this.doc.dirty();
       const title = this.doc.hasDocument()
-        ? `${name}${dirty ? ' •' : ''} — CSV Studio`
-        : 'CSV Studio';
+        ? `${name}${dirty ? ' •' : ''} — Electron CSV Editor`
+        : 'Electron CSV Editor';
 
       document.title = title;
       this.api?.setTitle(title);

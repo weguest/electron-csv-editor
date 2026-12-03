@@ -44,8 +44,8 @@ function sendMenuAction(action) {
 function showAbout() {
   dialog.showMessageBox(mainWindow, {
     type: 'info',
-    title: 'Sobre o CSV Studio',
-    message: 'CSV Studio',
+    title: 'Sobre o Electron CSV Editor',
+    message: 'Electron CSV Editor',
     detail: [
       `Versão ${app.getVersion()}`,
       '',
@@ -112,7 +112,7 @@ function buildMenu() {
     },
     {
       label: 'Ajuda',
-      submenu: [{ label: 'Sobre o CSV Studio', click: showAbout }],
+      submenu: [{ label: 'Sobre o Electron CSV Editor', click: showAbout }],
     },
   ];
 
@@ -152,7 +152,7 @@ function createWindow() {
     minWidth: 860,
     minHeight: 560,
     backgroundColor: '#f3f5f1',
-    title: 'CSV Studio',
+    title: 'Electron CSV Editor',
     show: false,
     autoHideMenuBar: false,
     webPreferences: {
@@ -337,9 +337,9 @@ if (!hasLock) {
   });
 
   app.whenReady().then(() => {
-    app.setName('CSV Studio');
+    app.setName('Electron CSV Editor');
     if (process.platform === 'win32') {
-      app.setAppUserModelId('com.mitech.csvstudio');
+      app.setAppUserModelId('com.mitech.electroncsveditor');
     }
 
     startupFile = findFileInArgs(process.argv);

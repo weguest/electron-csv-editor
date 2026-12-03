@@ -1,18 +1,18 @@
-# CSV Studio
+# Electron CSV Editor
 
 [![CI](https://github.com/weguest/electron-csv-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/weguest/electron-csv-editor/actions/workflows/ci.yml)
 [![Última versão](https://img.shields.io/github/v/release/weguest/electron-csv-editor?display_name=tag&sort=semver)](https://github.com/weguest/electron-csv-editor/releases/latest)
 
-Editor de arquivos CSV para desktop, feito com **Angular 22** e **Electron 45**. Abre, edita e salva arquivos localmente, com separador global configurável e detecção automática ao abrir.
+**Electron CSV Editor** é um editor de arquivos CSV para desktop, feito com **Angular 22** e **Electron 45**. Abre, edita e salva arquivos localmente, com separador global configurável e detecção automática ao abrir.
 
-![Tela inicial do CSV Studio](docs/welcome.png)
+![Tela inicial do Electron CSV Editor](docs/welcome.png)
 
 ## Baixar
 
 Baixe a versão mais recente na página de **[Releases](https://github.com/weguest/electron-csv-editor/releases/latest)**:
 
-- **Instalador (NSIS)**: `CSV-Studio-<versão>-setup.exe`
-- **Portátil**: `CSV-Studio-<versão>-portable.exe` (não precisa instalar)
+- **Instalador (NSIS)**: `Electron-CSV-Editor-<versão>-setup.exe`
+- **Portátil**: `Electron-CSV-Editor-<versão>-portable.exe` (não precisa instalar)
 - Cada release inclui `SHA256SUMS.txt` para conferir os downloads.
 
 O executável não tem assinatura de código; o Windows SmartScreen pode pedir confirmação na primeira execução.
@@ -66,8 +66,8 @@ npm run dist:portable    # gera somente o executável portátil
 
 Os artefatos saem em `release/`:
 
-- `CSV-Studio-<versão>-setup.exe`
-- `CSV-Studio-<versão>-portable.exe`
+- `Electron-CSV-Editor-<versão>-setup.exe`
+- `Electron-CSV-Editor-<versão>-portable.exe`
 
 O instalador e o portátil usam o ícone em `build/icon.png`. Para regenerá-lo:
 
@@ -173,7 +173,7 @@ exemplos/
 
 As preferências ficam no diretório de dados do usuário do Electron:
 
-- Windows: `%APPDATA%\csv-studio\settings.json`
+- Windows: `%APPDATA%\electron-csv-editor\settings.json`
 
 O conteúdo dos arquivos é sempre lido e gravado em **UTF-8**. A opção de BOM ajuda o Excel a reconhecer acentos.
 
@@ -189,6 +189,11 @@ O conteúdo dos arquivos é sempre lido e gravado em **UTF-8**. A opção de BOM
 O renderer roda com `contextIsolation`, `sandbox` e sem `nodeIntegration`. Todo acesso a arquivos e configurações passa por IPC explícito no processo principal, e a janela tem uma Content Security Policy restritiva.
 
 ## Versões
+
+### 2.0.0
+
+- Nova identidade do aplicativo: **Electron CSV Editor**, com pacote, instalador, executável portátil e diretório de configurações renomeados.
+- Atualização dos textos, menus, título da janela e documentação para o novo nome.
 
 ### 1.2.0
 

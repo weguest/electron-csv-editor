@@ -27,8 +27,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
 };
 
-export const THEME_STORAGE_KEY = 'csv-studio-theme';
-export const SETTINGS_STORAGE_KEY = 'csv-studio-settings';
+export const THEME_STORAGE_KEY = 'electron-csv-editor-theme';
+export const SETTINGS_STORAGE_KEY = 'electron-csv-editor-settings';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
