@@ -55,6 +55,9 @@ const ICONS = {
   monitor: ['M3 5h18v11H3z', 'M8 21h8', 'M12 16v5'],
   upload: ['M12 16V4', 'M7 9l5-5 5 5', 'M4 20h16'],
   more: ['M12 5v.01', 'M12 12v.01', 'M12 19v.01'],
+  rows: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
+  columns: ['M7 4v16', 'M12 4v16', 'M17 4v16'],
+  chevronDown: ['M6 9l6 6 6-6'],
   clipboard: [
     'M9 5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2',
     'M9 3h6v4H9z',

@@ -23,7 +23,7 @@ O executável não tem assinatura de código; o Windows SmartScreen pode pedir c
 - Arrastar e soltar arquivos na janela; também abre arquivos passados por linha de comando ou pelo "Abrir com" do Windows.
 - Grade editável com virtualização de linhas, navegação por teclado e colagem de blocos vindos do Excel.
 - Inserir e excluir linhas/colunas; desfazer e refazer até 250 alterações.
-- **Duplicar a linha selecionada** com um botão na barra ou `Ctrl+D`.
+- **Duplicar a linha selecionada** pelo menu **Linha**, menu da linha ou `Ctrl+D`.
 - **Selecionar um intervalo** arrastando sobre as células ou com `Shift+clique`, e **copiar para o Excel** com `Ctrl+C`, `Ctrl+Shift+C` ou o botão da barra.
 - **Copiar a linha inteira** pelo menu da linha.
 - **Destaque suave na linha ativa**, deixando claro onde você está sem competir com a célula selecionada.
@@ -33,6 +33,19 @@ O executável não tem assinatura de código; o Windows SmartScreen pode pedir c
 - Formato de saída ajustável: aspas, LF/CRLF, BOM UTF-8 e primeira linha como cabeçalho.
 - Tema claro, escuro ou acompanhando o sistema.
 - Configurações persistidas entre sessões.
+
+## Barra de ferramentas
+
+A barra está organizada em grupos:
+
+- **Arquivo** — Novo, Abrir, Salvar e Salvar como.
+- **Histórico** — desfazer e refazer.
+- **Copiar** — copia a seleção atual para o Excel.
+- **Linha / Coluna** — menus suspensos com duplicar, inserir e excluir.
+
+O separador global fica na barra de status e nas configurações, sem um segundo controle na barra.
+
+![Barra de ferramentas](docs/toolbar.png)
 
 ## Requisitos
 
@@ -205,6 +218,12 @@ O conteúdo dos arquivos é sempre lido e gravado em **UTF-8**. A opção de BOM
 O renderer roda com `contextIsolation`, `sandbox` e sem `nodeIntegration`. Todo acesso a arquivos e configurações passa por IPC explícito no processo principal, e a janela tem uma Content Security Policy restritiva.
 
 ## Versões
+
+### 2.2.0
+
+- Barra de ferramentas reorganizada em grupos de arquivo, histórico, cópia e estrutura.
+- Ações de linha e coluna agora ficam em menus suspensos rotulados, com opções claras de inserir, duplicar e excluir.
+- O chip duplicado de separador foi removido da barra; a configuração continua na barra de status e nas preferências.
 
 ### 2.1.0
 
