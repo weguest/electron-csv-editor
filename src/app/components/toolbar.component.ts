@@ -101,6 +101,16 @@ import { IconComponent } from '../shared/icon.component';
         </button>
         <button
           type="button"
+          class="icon-btn"
+          [disabled]="!doc.hasDocument()"
+          (click)="copySelectedRow()"
+          title="Copiar seleção para colar no Excel (Ctrl+Shift+C)"
+          aria-label="Copiar seleção"
+        >
+          <app-icon name="clipboard" [size]="16" />
+        </button>
+        <button
+          type="button"
           class="icon-btn danger-hover"
           [disabled]="!doc.hasDocument() || doc.rowCount() <= 1"
           (click)="deleteRow()"
@@ -290,6 +300,7 @@ export class ToolbarComponent {
   readonly save = output<void>();
   readonly saveAs = output<void>();
   readonly openSettings = output<void>();
+  readonly copySelection = output<void>();
 
   protected insertRow(where: 'above' | 'below'): void {
     const selection = this.doc.selection();
@@ -303,6 +314,10 @@ export class ToolbarComponent {
   protected duplicateRow(): void {
     const row = this.doc.selection()?.row ?? 0;
     this.doc.duplicateRow(row);
+  }
+
+  protected copySelectedRow(): void {
+    this.copySelection.emit();
   }
 
   protected insertColumn(where: 'left' | 'right'): void {

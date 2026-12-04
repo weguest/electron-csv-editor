@@ -48,4 +48,37 @@ describe('DocumentService', () => {
     expect(doc.duplicateRow(5)).toBe(false);
     expect(doc.rowCount()).toBe(1);
   });
+
+  it('seleciona um intervalo e devolve a matriz para copiar', () => {
+    doc.insertRow(1);
+    doc.setCell(0, 0, 'a');
+    doc.setCell(0, 1, 'b');
+    doc.setCell(1, 0, 'c');
+    doc.setCell(1, 1, 'd');
+    doc.commitCellEdit();
+
+    doc.select(0, 0);
+    doc.extendSelectionTo(1, 1);
+
+    expect(doc.selectionRange()).toEqual({
+      startRow: 0,
+      startCol: 0,
+      endRow: 1,
+      endCol: 1,
+    });
+    expect(doc.selectedCellCount()).toBe(4);
+    expect(doc.selectedRangeValues()).toEqual([
+      ['a', 'b'],
+      ['c', 'd'],
+    ]);
+
+    doc.select(0, 0);
+    expect(doc.selectedCellCount()).toBe(1);
+    expect(doc.selectedRangeValues()).toEqual([['a']]);
+  });
+
+  it('ao abrir um arquivo com cabeçalho seleciona a primeira linha de dados', () => {
+    doc.loadFile({ name: 'teste.csv', filePath: null, content: 'id,nome\n1,Ana\n' });
+    expect(doc.selection()).toEqual({ row: 1, col: 0 });
+  });
 });

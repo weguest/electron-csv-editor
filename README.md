@@ -24,6 +24,8 @@ O executável não tem assinatura de código; o Windows SmartScreen pode pedir c
 - Grade editável com virtualização de linhas, navegação por teclado e colagem de blocos vindos do Excel.
 - Inserir e excluir linhas/colunas; desfazer e refazer até 250 alterações.
 - **Duplicar a linha selecionada** com um botão na barra ou `Ctrl+D`.
+- **Selecionar um intervalo** arrastando sobre as células ou com `Shift+clique`, e **copiar para o Excel** com `Ctrl+C`, `Ctrl+Shift+C` ou o botão da barra.
+- **Copiar a linha inteira** pelo menu da linha.
 - **Destaque suave na linha ativa**, deixando claro onde você está sem competir com a célula selecionada.
 - **Menu de contexto na linha** (botão direito no número ou clique no `⋮`): duplicar, adicionar linha acima/abaixo e excluir.
 - **Separador global**: vírgula, ponto e vírgula, tabulação, pipe ou caractere personalizado.
@@ -121,12 +123,25 @@ A linha da célula selecionada recebe um destaque suave, mais discreto que o des
 
 Clique com o **botão direito no número da linha** (ou no `⋮`) para abrir o menu de contexto:
 
+- **Copiar linha** (`Ctrl+Shift+C`)
 - **Duplicar linha** (`Ctrl+D`)
 - **Adicionar linha acima**
 - **Adicionar linha abaixo**
 - **Excluir linha** (desabilitado quando resta apenas uma linha)
 
 ![Menu de contexto da linha](docs/row-menu.png)
+
+## Copiar para o Excel
+
+Selecione uma ou mais células:
+
+- **Arraste** sobre as células para formar um intervalo.
+- **Shift+clique** estende a seleção a partir da célula ativa.
+- O cabeçalho fixo mostra só as letras; a linha de cabeçalho continua sendo a primeira linha da tabela.
+
+Depois use o botão de copiar na barra, `Ctrl+C` ou `Ctrl+Shift+C`. O conteúdo é copiado como **texto separado por tabulações (TSV)**, formato que o Excel usa para distribuir os campos em linhas e colunas; quando o sistema aceita, uma tabela HTML também é incluída na área de transferência. Para copiar a **linha inteira**, use **Copiar linha** no menu da linha.
+
+No Excel, basta selecionar a célula inicial e usar `Ctrl+V`.
 
 ## Atalhos
 
@@ -139,6 +154,7 @@ Clique com o **botão direito no número da linha** (ou no `⋮`) para abrir o m
 | Desfazer | `Ctrl+Z` |
 | Refazer | `Ctrl+Y` / `Ctrl+Shift+Z` |
 | Duplicar linha selecionada | `Ctrl+D` |
+| Copiar seleção/intervalo para o Excel | `Ctrl+C` ou `Ctrl+Shift+C` |
 | Configurações | `Ctrl+,` |
 | Próxima célula | `Tab` |
 | Linha abaixo / acima | `Enter` / `Shift+Enter` |
@@ -189,6 +205,13 @@ O conteúdo dos arquivos é sempre lido e gravado em **UTF-8**. A opção de BOM
 O renderer roda com `contextIsolation`, `sandbox` e sem `nodeIntegration`. Todo acesso a arquivos e configurações passa por IPC explícito no processo principal, e a janela tem uma Content Security Policy restritiva.
 
 ## Versões
+
+### 2.1.0
+
+- Seleção de intervalo arrastando, com `Shift+clique` e visual de intervalo.
+- Copiar a seleção (uma ou várias linhas/colunas) como TSV e tabela HTML para colar no Excel, via `Ctrl+C`, `Ctrl+Shift+C`, barra de ferramentas ou menu da linha.
+- Corrigida a duplicação visual do cabeçalho: o cabeçalho fixo agora mostra apenas as letras das colunas, e a primeira linha continua sendo o cabeçalho da tabela.
+- Ao abrir um arquivo com cabeçalho, a seleção inicial vai para a primeira linha de dados.
 
 ### 2.0.0
 

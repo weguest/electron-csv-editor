@@ -134,6 +134,48 @@ export function serializeCsv(rows: readonly (readonly string[])[], options: Seri
   return (options.bom ? BOM : '') + out;
 }
 
+/** Linha em texto TSV, formato entendido por Excel, Sheets e editores. */
+export function rowToTsv(row: readonly string[]): string {
+  return row
+    .map((value) => {
+      const text = value ?? '';
+      return /[\t\r\n"]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+    })
+    .join('\t');
+}
+
+/** Várias linhas em TSV, separadas por CRLF (padrão de planilhas). */
+export function rowsToTsv(rows: readonly (readonly string[])[]): string {
+  return rows.map((row) => rowToTsv(row)).join('\r\n');
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function htmlCell(value: string): string {
+  return `<td>${escapeHtml(value ?? '').replace(/\r\n|\r|\n/g, '<br>')}</td>`;
+}
+
+/** Tabela HTML com uma ou mais linhas; o Excel usa esse formato ao colar. */
+export function rowsToHtml(rows: readonly (readonly string[])[]): string {
+  const body = rows
+    .map((row) => `<tr>${row.map((value) => htmlCell(value ?? '')).join('')}</tr>`)
+    .join('');
+
+  return `<html><head><meta charset="utf-8"></head><body><table><tbody>${body}</tbody></table></body></html>`;
+}
+
+/** Linha como tabela HTML; o Excel usa esse formato ao colar e preserva as células. */
+export function rowToHtml(row: readonly string[]): string {
+  return rowsToHtml([row]);
+}
+
 /**
  * Garante uma tabela retangular com pelo menos uma célula.
  * Linhas mais curtas são preenchidas com campos vazios.

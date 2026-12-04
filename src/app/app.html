@@ -58,11 +58,12 @@
     (save)="save()"
     (saveAs)="saveAs()"
     (openSettings)="openSettings()"
+    (copySelection)="copySelection()"
   />
 
   @if (doc.hasDocument()) {
     <main class="workspace">
-      <app-csv-grid />
+      <app-csv-grid (copyRow)="copyRow($event)" />
     </main>
   } @else {
     <main class="welcome">
@@ -174,7 +175,10 @@
     @if (doc.hasDocument()) {
       <span class="status-item">{{ shapeSummary() }}</span>
       @if (selectionLabel(); as cell) {
-        <span class="status-item cell-label" title="Célula selecionada">{{ cell }}</span>
+        <span class="status-item cell-label" title="Célula ou intervalo selecionado">{{ cell }}</span>
+      }
+      @if (doc.selectedCellCount() > 1) {
+        <span class="status-item">{{ doc.selectedCellCount() }} células</span>
       }
     } @else {
       <span class="status-item">Pronto para abrir um arquivo</span>

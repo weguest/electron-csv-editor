@@ -7,6 +7,7 @@ import {
   computed,
   effect,
   inject,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -42,12 +43,6 @@ interface RowMenuState {
           @for (col of columns(); track col) {
             <div class="col-head" [class.is-active]="doc.selection()?.col === col">
               <span class="col-letter">{{ colLetter(col) }}</span>
-              @if (settings.settings().headerRow) {
-                <span
-                  class="col-name"
-                  [title]="doc.matrix()[0]?.[col] ?? ''"
-                >{{ doc.matrix()[0]?.[col] ?? '' }}</span>
-              }
             </div>
           }
         </div>
@@ -82,7 +77,12 @@ interface RowMenuState {
             </div>
 
             @for (col of columns(); track col) {
-              <div class="cell" [class.is-selected]="isSelected(row, col)">
+              <div
+                class="cell"
+                [class.is-selected]="isSelected(row, col)"
+                [class.is-in-range]="isInSelection(row, col)"
+                (mouseenter)="onCellMouseEnter(row, col, $event)"
+              >
                 <input
                   type="text"
                   spellcheck="false"
@@ -91,6 +91,7 @@ interface RowMenuState {
                   [attr.data-cell]="row + ':' + col"
                   [attr.aria-label]="'Linha ' + (row + 1) + ', coluna ' + colLetter(col)"
                   [appCellValue]="doc.matrix()[row]?.[col] ?? ''"
+                  (mousedown)="onCellMouseDown(row, col, $event)"
                   (focus)="onCellFocus(row, col)"
                   (blur)="doc.commitCellEdit()"
                   (input)="onCellInput(row, col, $event)"
@@ -128,6 +129,13 @@ interface RowMenuState {
               <span class="row-menu-tag">cabeçalho</span>
             }
           </div>
+
+          <button type="button" role="menuitem" (click)="copyFromMenu()">
+            <app-icon name="clipboard" [size]="15" />
+            <span>Copiar linha</span>
+          </button>
+
+          <div class="row-menu-sep" role="separator"></div>
 
           <button type="button" role="menuitem" (click)="duplicateFromMenu()">
             <app-icon name="rowDuplicate" [size]="15" />
@@ -244,7 +252,7 @@ interface RowMenuState {
 
     .col-letter {
       font-family: var(--font-mono);
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.1em;
       color: var(--faint);
@@ -253,16 +261,6 @@ interface RowMenuState {
 
     .col-head.is-active .col-letter {
       color: var(--accent-strong);
-    }
-
-    .col-name {
-      font-size: 11px;
-      font-weight: 600;
-      line-height: 1.25;
-      color: var(--ink-soft);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .spacer {
@@ -386,6 +384,10 @@ interface RowMenuState {
 
     .cell:hover {
       background: var(--cell-hover);
+    }
+
+    .cell.is-in-range {
+      background: var(--range-bg);
     }
 
     .cell.is-selected {
@@ -549,9 +551,11 @@ export class CsvGridComponent {
   private readonly rowMenuPanel = viewChild<ElementRef<HTMLDivElement>>('rowMenuPanel');
 
   protected readonly rowMenu = signal<RowMenuState | null>(null);
+  readonly copyRow = output<number>();
 
   private readonly scrollTop = signal(0);
   private readonly viewportHeight = signal(420);
+  private dragSelecting = false;
 
   protected readonly columns = computed(() =>
     Array.from({ length: this.doc.colCount() }, (_, index) => index),
@@ -650,6 +654,56 @@ export class CsvGridComponent {
     return this.doc.selection()?.row === row;
   }
 
+  protected isInSelection(row: number, col: number): boolean {
+    const range = this.doc.selectionRange();
+    return (
+      !!range &&
+      row >= range.startRow &&
+      row <= range.endRow &&
+      col >= range.startCol &&
+      col <= range.endCol
+    );
+  }
+
+  protected onCellMouseDown(row: number, col: number, event: MouseEvent): void {
+    if (event.button !== 0) {
+      return;
+    }
+
+    if (event.shiftKey) {
+      event.preventDefault();
+      this.doc.extendSelectionTo(row, col);
+      this.dragSelecting = false;
+      return;
+    }
+
+    this.doc.select(row, col);
+    this.dragSelecting = true;
+  }
+
+  protected onCellMouseEnter(row: number, col: number, event: MouseEvent): void {
+    if (!this.dragSelecting || (event.buttons & 1) === 0) {
+      return;
+    }
+
+    this.doc.extendSelectionTo(row, col);
+
+    const active = document.activeElement;
+    if (active instanceof HTMLInputElement) {
+      active.setSelectionRange(active.value.length, active.value.length);
+    }
+  }
+
+  @HostListener('document:mouseup')
+  protected onDocumentMouseUp(): void {
+    this.dragSelecting = false;
+  }
+
+  @HostListener('window:blur')
+  protected onWindowBlur(): void {
+    this.dragSelecting = false;
+  }
+
   protected onRowContextMenu(row: number, event: MouseEvent): void {
     event.preventDefault();
     event.stopPropagation();
@@ -722,6 +776,16 @@ export class CsvGridComponent {
     this.doc.duplicateRow(menu.row);
   }
 
+  protected copyFromMenu(): void {
+    const menu = this.rowMenu();
+    if (!menu) {
+      return;
+    }
+
+    this.closeRowMenu();
+    this.copyRow.emit(menu.row);
+  }
+
   protected insertFromMenu(where: 'above' | 'below'): void {
     const menu = this.rowMenu();
     if (!menu) {
@@ -777,10 +841,10 @@ export class CsvGridComponent {
     this.doc.commitCellEdit();
 
     const col = Math.min(this.doc.selection()?.col ?? 0, this.doc.colCount() - 1);
-    this.doc.selection.set({ row, col });
+    this.doc.select(row, col);
 
     const width = 244;
-    const height = 224;
+    const height = 260;
     const margin = 8;
     const left = Math.min(Math.max(margin, x), window.innerWidth - width - margin);
     const top = Math.min(Math.max(margin, y), window.innerHeight - height - margin);
@@ -805,7 +869,7 @@ export class CsvGridComponent {
 
   protected onCellFocus(row: number, col: number): void {
     this.doc.beginCellEdit(row, col);
-    this.doc.selection.set({ row, col });
+    this.doc.select(row, col);
   }
 
   protected onCellInput(row: number, col: number, event: Event): void {
@@ -879,7 +943,7 @@ export class CsvGridComponent {
   protected focusCell(row: number, col: number): void {
     const targetRow = Math.min(Math.max(row, 0), this.doc.rowCount() - 1);
     const targetCol = Math.min(Math.max(col, 0), this.doc.colCount() - 1);
-    this.doc.selection.set({ row: targetRow, col: targetCol });
+    this.doc.select(targetRow, targetCol);
 
     const element = this.viewport()?.nativeElement;
     if (!element) {

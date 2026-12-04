@@ -6,6 +6,8 @@ export type MenuAction =
   | 'undo'
   | 'redo'
   | 'duplicate-row'
+  | 'copy'
+  | 'copy-selection'
   | 'settings';
 
 export interface OpenedFilePayload {
@@ -23,6 +25,11 @@ export interface SavedFilePayload {
   filePath: string;
 }
 
+export interface ClipboardPayload {
+  text: string;
+  html?: string;
+}
+
 export interface CsvApi {
   openFile(): Promise<OpenedFilePayload | null>;
   readFile(filePath: string): Promise<string>;
@@ -32,6 +39,7 @@ export interface CsvApi {
   saveSettings(settings: unknown): Promise<void>;
   getStartupFile(): Promise<OpenedFilePayload | null>;
   getPathForFile(file: File): string;
+  copyText(payload: ClipboardPayload): Promise<void>;
   setDirty(value: boolean): void;
   setTitle(title: string): void;
   closeConfirmed(): void;

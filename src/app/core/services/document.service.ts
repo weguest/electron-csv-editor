@@ -8,6 +8,13 @@ export interface CellPosition {
   col: number;
 }
 
+export interface CellRange {
+  startRow: number;
+  startCol: number;
+  endRow: number;
+  endCol: number;
+}
+
 type HistoryEntry =
   | { kind: 'cell'; row: number; col: number; before: string; after: string }
   | { kind: 'row-insert'; index: number; values?: string[] }
@@ -70,9 +77,32 @@ export class DocumentService {
   readonly hasDocument = signal(false);
   readonly documentToken = signal(0);
   readonly selection = signal<CellPosition | null>(null);
+  readonly rangeEnd = signal<CellPosition | null>(null);
   readonly focusTick = signal(0);
   readonly canUndo = computed(() => this.pendingActive() || this.undoAvailable());
   readonly canRedo = computed(() => !this.pendingActive() && this.redoAvailable());
+
+  readonly selectionRange = computed<CellRange | null>(() => {
+    const active = this.selection();
+    const end = this.rangeEnd() ?? active;
+    if (!active || !end) {
+      return null;
+    }
+
+    return {
+      startRow: Math.min(active.row, end.row),
+      startCol: Math.min(active.col, end.col),
+      endRow: Math.max(active.row, end.row),
+      endCol: Math.max(active.col, end.col),
+    };
+  });
+
+  readonly selectedCellCount = computed(() => {
+    const range = this.selectionRange();
+    return range
+      ? (range.endRow - range.startRow + 1) * (range.endCol - range.startCol + 1)
+      : 0;
+  });
 
   createNew(): void {
     this.pendingEdit = null;
@@ -85,7 +115,7 @@ export class DocumentService {
     this.dirty.set(false);
     this.hasDocument.set(true);
     this.documentToken.update((value) => value + 1);
-    this.selection.set({ row: 0, col: 0 });
+    this.selection.set(this.defaultSelection());
     this.resetHistory();
     this.bump();
   }
@@ -105,7 +135,7 @@ export class DocumentService {
     this.dirty.set(false);
     this.hasDocument.set(true);
     this.documentToken.update((value) => value + 1);
-    this.selection.set({ row: 0, col: 0 });
+    this.selection.set(this.defaultSelection());
     this.resetHistory();
     this.bump();
   }
@@ -118,6 +148,28 @@ export class DocumentService {
       eol: settings.eol,
       bom: settings.bom,
     });
+  }
+
+  /** Cópia dos valores de uma linha (para copiar/colar em planilhas). */
+  rowValues(row: number): string[] | null {
+    if (row < 0 || row >= this.rowCount()) {
+      return null;
+    }
+    return this.data[row].slice();
+  }
+
+  /** Matriz retangular correspondente à seleção atual. */
+  selectedRangeValues(): string[][] | null {
+    const range = this.selectionRange();
+    if (!range) {
+      return null;
+    }
+
+    const rows: string[][] = [];
+    for (let row = range.startRow; row <= range.endRow; row += 1) {
+      rows.push(this.data[row].slice(range.startCol, range.endCol + 1));
+    }
+    return rows;
   }
 
   markSaved(file: SavedFile, content: string): void {
@@ -147,7 +199,7 @@ export class DocumentService {
     this.pendingEdit = null;
     this.data = normalizeTable(parsed);
     this.dirty.set(false);
-    this.selection.set({ row: 0, col: 0 });
+    this.selection.set(this.defaultSelection());
     this.resetHistory();
     this.bump();
     return true;
@@ -165,6 +217,32 @@ export class DocumentService {
       row: clamp(row, 0, this.rowCount() - 1),
       col: clamp(col, 0, this.colCount() - 1),
     });
+    this.rangeEnd.set(null);
+  }
+
+  /** Estende a seleção até a célula informada, mantendo a célula ativa. */
+  extendSelectionTo(row: number, col: number): void {
+    if (!this.selection()) {
+      this.select(row, col);
+      return;
+    }
+
+    this.rangeEnd.set({
+      row: clamp(row, 0, this.rowCount() - 1),
+      col: clamp(col, 0, this.colCount() - 1),
+    });
+  }
+
+  /**
+   * Abre já na primeira linha de dados quando a primeira linha é cabeçalho,
+   * evitando que duplicar/copiar sem querer atinja o cabeçalho.
+   */
+  private defaultSelection(): CellPosition {
+    const settings = this.settingsService.settings();
+    return {
+      row: settings.headerRow && this.data.length > 1 ? 1 : 0,
+      col: 0,
+    };
   }
 
   /** Seleciona a célula e pede para a grade mover o foco para ela. */
@@ -511,6 +589,8 @@ export class DocumentService {
       return;
     }
 
+    this.rangeEnd.set(null);
+
     const next = {
       row: clamp(current.row, 0, this.rowCount() - 1),
       col: clamp(current.col, 0, this.colCount() - 1),
@@ -534,6 +614,7 @@ export class DocumentService {
     this.undoStack = [];
     this.redoStack = [];
     this.pendingActive.set(false);
+    this.rangeEnd.set(null);
     this.syncHistory();
   }
 

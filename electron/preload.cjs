@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('csvApi', {
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
   getStartupFile: () => ipcRenderer.invoke('app:startup-file'),
   getPathForFile: (file) => webUtils.getPathForFile(file),
+  copyText: (payload) => ipcRenderer.invoke('clipboard:write', payload),
   setDirty: (dirty) => ipcRenderer.send('window:dirty', Boolean(dirty)),
   setTitle: (title) => ipcRenderer.send('window:title', title),
   closeConfirmed: () => ipcRenderer.send('window:close-confirmed'),

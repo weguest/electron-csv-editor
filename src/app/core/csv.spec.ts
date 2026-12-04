@@ -4,6 +4,10 @@ import {
   detectSeparator,
   normalizeTable,
   parseCsv,
+  rowToHtml,
+  rowToTsv,
+  rowsToHtml,
+  rowsToTsv,
   serializeCsv,
   stripBom,
 } from './csv';
@@ -133,6 +137,38 @@ describe('detectSeparator', () => {
   it('detecta pipe', () => {
     const text = 'id|nome|valor\n1|Ana|10\n2|Bia|20\n';
     expect(detectSeparator(text, ',')).toBe('|');
+  });
+});
+
+describe('clipboard row format', () => {
+  it('separa as colunas com tabs e preserva células vazias', () => {
+    expect(rowToTsv(['a', 'b', ''])).toBe('a\tb\t');
+  });
+
+  it('coloca aspas em campos com tab, quebra de linha ou aspas', () => {
+    expect(rowToTsv(['a\tb', 'linha 1\nlinha 2', 'c"d'])).toBe(
+      '"a\tb"\t"linha 1\nlinha 2"\t"c""d"',
+    );
+  });
+
+  it('gera uma tabela HTML escapada para colar no Excel', () => {
+    const html = rowToHtml(['a&b', '<x>', 'linha\nnova']);
+
+    expect(html).toContain('<table><tbody><tr>');
+    expect(html).toContain('<td>a&amp;b</td>');
+    expect(html).toContain('<td>&lt;x&gt;</td>');
+    expect(html).toContain('<td>linha<br>nova</td>');
+  });
+
+  it('monta várias linhas em TSV', () => {
+    expect(rowsToTsv([['a', 'b'], ['1', '2']])).toBe('a\tb\r\n1\t2');
+  });
+
+  it('monta várias linhas em HTML', () => {
+    const html = rowsToHtml([['a', 'b'], ['1', '2']]);
+    expect(html.match(/<tr>/g)?.length).toBe(2);
+    expect(html).toContain('<td>a</td><td>b</td>');
+    expect(html).toContain('<td>1</td><td>2</td>');
   });
 });
 

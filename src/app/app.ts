@@ -19,6 +19,7 @@ import {
 } from './core/csv';
 import { MenuAction, getCsvApi } from './core/electron-api';
 import { ConfirmService } from './core/services/confirm.service';
+import { ClipboardService } from './core/services/clipboard.service';
 import { DocumentService } from './core/services/document.service';
 import { FileService, OpenedFile, SavedFile } from './core/services/file.service';
 import { SettingsService } from './core/services/settings.service';
@@ -50,6 +51,7 @@ export class App {
 
   private readonly files = inject(FileService);
   private readonly confirm = inject(ConfirmService);
+  private readonly clipboard = inject(ClipboardService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly api = getCsvApi();
 
@@ -63,8 +65,17 @@ export class App {
   protected readonly eolLabel = eolLabel;
 
   protected readonly selectionLabel = computed(() => {
-    const selection = this.doc.selection();
-    return selection ? `${columnLetter(selection.col)}${selection.row + 1}` : null;
+    const range = this.doc.selectionRange();
+    if (!range) {
+      return null;
+    }
+
+    const start = `${columnLetter(range.startCol)}${range.startRow + 1}`;
+    if (range.startRow === range.endRow && range.startCol === range.endCol) {
+      return start;
+    }
+
+    return `${start}:${columnLetter(range.endCol)}${range.endRow + 1}`;
   });
 
   protected readonly saveState = computed(() => {
@@ -248,6 +259,12 @@ export class App {
       case 'd':
         event.preventDefault();
         this.duplicateSelectedRow();
+        break;
+      case 'c':
+        if (event.shiftKey || this.doc.selectedCellCount() > 1) {
+          event.preventDefault();
+          void this.copySelection();
+        }
         break;
       case ',':
         event.preventDefault();
@@ -433,6 +450,77 @@ export class App {
     this.doc.duplicateRow(row);
   }
 
+  protected async copyRow(row: number): Promise<void> {
+    const values = this.doc.rowValues(row);
+    if (!values) {
+      return;
+    }
+
+    try {
+      await this.clipboard.copyRows([values]);
+      this.toast.success('Linha copiada', `Linha ${row + 1} pronta para colar no Excel.`);
+    } catch (error) {
+      this.toast.error('Não foi possível copiar a linha', errorMessage(error));
+    }
+  }
+
+  protected async copySelection(): Promise<void> {
+    const range = this.doc.selectionRange();
+    const rows = this.doc.selectedRangeValues();
+    if (!range || !rows || rows.length === 0) {
+      return;
+    }
+
+    try {
+      await this.clipboard.copyRows(rows);
+      const count = this.doc.selectedCellCount();
+      const summary = count > 1 ? `${this.selectionLabel()} · ${count} células` : this.selectionLabel();
+      this.toast.success(
+        'Seleção copiada',
+        `${summary} pronta${count > 1 ? 's' : ''} para colar no Excel.`,
+      );
+    } catch (error) {
+      this.toast.error('Não foi possível copiar a seleção', errorMessage(error));
+    }
+  }
+
+  private async copyFromShortcut(): Promise<void> {
+    const active = document.activeElement;
+    const input =
+      active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement ? active : null;
+    const dialogOpen = document.querySelector('dialog[open]') !== null;
+
+    if (dialogOpen) {
+      if (input) {
+        await this.copyInputSelection(input);
+      }
+      return;
+    }
+
+    if (this.doc.selectedCellCount() > 1) {
+      await this.copySelection();
+      return;
+    }
+
+    if (input) {
+      await this.copyInputSelection(input);
+    }
+  }
+
+  private async copyInputSelection(input: HTMLInputElement | HTMLTextAreaElement): Promise<void> {
+    const start = input.selectionStart ?? 0;
+    const end = input.selectionEnd ?? 0;
+    if (end <= start) {
+      return;
+    }
+
+    try {
+      await this.clipboard.copyText(input.value.slice(start, end));
+    } catch (error) {
+      this.toast.error('Não foi possível copiar', errorMessage(error));
+    }
+  }
+
   private async confirmDiscard(): Promise<boolean> {
     if (!this.doc.hasDocument() || !this.doc.dirty()) {
       return true;
@@ -470,6 +558,11 @@ export class App {
   }
 
   private handleMenuAction(action: MenuAction): void {
+    if (action === 'copy') {
+      void this.copyFromShortcut();
+      return;
+    }
+
     if (this.settingsOpen()) {
       return;
     }
@@ -495,6 +588,9 @@ export class App {
         break;
       case 'duplicate-row':
         this.duplicateSelectedRow();
+        break;
+      case 'copy-selection':
+        void this.copySelection();
         break;
       case 'settings':
         this.openSettings();

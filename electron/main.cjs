@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, clipboard } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const fsSync = require('node:fs');
@@ -92,9 +92,14 @@ function buildMenu() {
           accelerator: 'CmdOrCtrl+D',
           click: () => sendMenuAction('duplicate-row'),
         },
+        {
+          label: 'Copiar seleção',
+          accelerator: 'CmdOrCtrl+Shift+C',
+          click: () => sendMenuAction('copy-selection'),
+        },
         { type: 'separator' },
         { role: 'cut', label: 'Recortar' },
-        { role: 'copy', label: 'Copiar' },
+        { label: 'Copiar', accelerator: 'CmdOrCtrl+C', click: () => sendMenuAction('copy') },
         { role: 'paste', label: 'Colar' },
         { role: 'selectAll', label: 'Selecionar tudo' },
       ],
@@ -283,6 +288,22 @@ ipcMain.handle('settings:load', async () => {
 ipcMain.handle('settings:save', async (_event, settings) => {
   await fs.mkdir(app.getPath('userData'), { recursive: true });
   await fs.writeFile(settingsPath(), JSON.stringify(settings, null, 2), 'utf8');
+});
+
+ipcMain.handle('clipboard:write', (_event, payload) => {
+  const text = typeof payload?.text === 'string' ? payload.text : '';
+  const html = typeof payload?.html === 'string' ? payload.html : undefined;
+
+  if (html) {
+    clipboard.write({ text, html });
+    // Em algumas combinações Windows/Electron o formato HTML não é aceito;
+    // garante que o texto (TSV) esteja disponível para colar no Excel.
+    if (clipboard.readText() !== text) {
+      clipboard.writeText(text);
+    }
+  } else {
+    clipboard.writeText(text);
+  }
 });
 
 ipcMain.handle('app:startup-file', async () => {

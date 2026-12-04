@@ -202,7 +202,7 @@ const SEPARATOR_PRESETS = [',', ';', '\t', '|'];
               />
               <span class="check-copy">
                 <span>Primeira linha é cabeçalho</span>
-                <small>Destaca os nomes das colunas no topo da grade.</small>
+                <small>Destaca a primeira linha como cabeçalho da tabela.</small>
               </span>
             </label>
           </section>
