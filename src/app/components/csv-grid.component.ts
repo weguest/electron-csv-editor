@@ -660,6 +660,8 @@ export class CsvGridComponent {
         return;
       }
 
+      this.doc.select(match.row, match.col);
+
       const element = this.viewport()?.nativeElement;
       if (!element) {
         return;

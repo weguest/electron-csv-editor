@@ -159,15 +159,14 @@ No Excel, basta selecionar a célula inicial e usar `Ctrl+V`.
 
 ## Localizar e substituir
 
-Abra com `Ctrl+F`, pelo ícone de busca no canto direito da barra ou pelo menu **Editar → Localizar**. Use `Ctrl+H` (ou o botão **Substituir…**) para mostrar o campo de substituição.
+Abra com `Ctrl+F`, pelo ícone de busca no canto direito da barra ou pelo menu **Editar → Localizar**. A janela tem as abas **Localizar** e **Substituir**; `Ctrl+H` abre direto na aba de substituição.
 
 - `Enter` / `Shift+Enter` navegam pelos resultados.
-- **Aa** diferencia maiúsculas de minúsculas.
-- **Célula inteira** localiza somente células cujo conteúdo seja exatamente o texto pesquisado.
-- Os resultados ficam destacados na grade; o resultado ativo é o mais forte.
+- **Diferenciar maiúsculas de minúsculas** e **Célula inteira** refinam a busca.
+- Os resultados ficam destacados na grade; o resultado ativo é o mais forte e move a seleção da planilha para a célula encontrada.
 - **Substituir** altera o resultado atual; **Substituir tudo** altera todas as células encontradas.
-- Toda substituição em lote vira **um único passo de desfazer** (`Ctrl+Z`).
-- `Esc` fecha a barra e devolve o foco para a grade.
+- Toda substituição em lote vira **um único passo de desfazer**. Use o botão **Desfazer** na janela ou `Ctrl+Z` depois de fechar.
+- `Esc` fecha a janela e devolve o foco para a grade.
 
 ![Localizar e substituir](docs/find.png)
 
@@ -235,6 +234,13 @@ O conteúdo dos arquivos é sempre lido e gravado em **UTF-8**. A opção de BOM
 O renderer roda com `contextIsolation`, `sandbox` e sem `nodeIntegration`. Todo acesso a arquivos e configurações passa por IPC explícito no processo principal, e a janela tem uma Content Security Policy restritiva.
 
 ## Versões
+
+### 2.4.0
+
+- Localizar e substituir agora em uma janela modal com abas **Localizar** e **Substituir**.
+- O resultado ativo move a seleção da planilha, mantendo os destaques de todos os resultados.
+- As opções de maiúsculas/minúsculas e célula inteira passam a usar checkboxes na janela.
+- Botão **Desfazer** na própria janela para reverter a última substituição sem precisar fechá-la.
 
 ### 2.3.0
 

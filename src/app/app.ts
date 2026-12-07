@@ -27,7 +27,7 @@ import { SettingsService } from './core/services/settings.service';
 import { ToastService } from './core/services/toast.service';
 import { ConfirmDialogComponent } from './components/confirm-dialog.component';
 import { CsvGridComponent } from './components/csv-grid.component';
-import { FindBarComponent } from './components/find-bar.component';
+import { FindDialogComponent } from './components/find-dialog.component';
 import { SettingsDialogComponent } from './components/settings-dialog.component';
 import { ToastsComponent } from './components/toasts.component';
 import { ToolbarComponent } from './components/toolbar.component';
@@ -38,7 +38,7 @@ import { IconComponent, IconName } from './shared/icon.component';
   imports: [
     ToolbarComponent,
     CsvGridComponent,
-    FindBarComponent,
+    FindDialogComponent,
     SettingsDialogComponent,
     ConfirmDialogComponent,
     ToastsComponent,
@@ -236,7 +236,12 @@ export class App {
     }
 
     if (document.querySelector('dialog[open]')) {
-      return;
+      const openDialog = document.querySelector('dialog[open]');
+      const key = event.key.toLowerCase();
+      const isFindDialog = openDialog?.classList.contains('find-dialog') ?? false;
+      if (!(isFindDialog && (key === 'f' || key === 'h'))) {
+        return;
+      }
     }
 
     switch (event.key.toLowerCase()) {
