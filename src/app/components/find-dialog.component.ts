@@ -19,32 +19,35 @@ import { IconComponent } from '../shared/icon.component';
     <dialog
       #dialog
       class="app-dialog find-dialog"
-      aria-label="Localizar e substituir"
+      aria-labelledby="find-title"
       (cancel)="onCancel($event)"
       (click)="onBackdrop($event)"
       (keydown)="onDialogKeydown($event)"
     >
       <div class="dialog-inner">
         <header class="find-head">
-          <div class="tabs" role="tablist" aria-label="Localizar ou substituir">
-            <button
-              type="button"
-              role="tab"
-              [class.active]="search.mode() === 'find'"
-              [attr.aria-selected]="search.mode() === 'find'"
-              (click)="setMode('find')"
-            >
-              Localizar
-            </button>
-            <button
-              type="button"
-              role="tab"
-              [class.active]="search.mode() === 'replace'"
-              [attr.aria-selected]="search.mode() === 'replace'"
-              (click)="setMode('replace')"
-            >
-              Substituir
-            </button>
+          <div class="head-copy">
+            <h2 id="find-title">Localizar e substituir</h2>
+            <div class="tabs" role="tablist" aria-label="Localizar ou substituir">
+              <button
+                type="button"
+                role="tab"
+                [class.active]="search.mode() === 'find'"
+                [attr.aria-selected]="search.mode() === 'find'"
+                (click)="setMode('find')"
+              >
+                Localizar
+              </button>
+              <button
+                type="button"
+                role="tab"
+                [class.active]="search.mode() === 'replace'"
+                [attr.aria-selected]="search.mode() === 'replace'"
+                (click)="setMode('replace')"
+              >
+                Substituir
+              </button>
+            </div>
           </div>
 
           <button type="button" class="icon-btn" (click)="close()" aria-label="Fechar localizar">
@@ -187,7 +190,7 @@ import { IconComponent } from '../shared/icon.component';
   `,
   styles: `
     .find-dialog {
-      width: min(600px, calc(100vw - 40px));
+      width: min(520px, calc(100vw - 40px));
     }
 
     .find-dialog::backdrop {
@@ -198,29 +201,47 @@ import { IconComponent } from '../shared/icon.component';
     .dialog-inner {
       display: flex;
       flex-direction: column;
+      min-height: 300px;
     }
 
     .find-head {
       display: flex;
-      align-items: flex-end;
+      align-items: flex-start;
       justify-content: space-between;
-      padding: 0 12px 0 18px;
+      gap: 12px;
+      padding: 14px 12px 0 18px;
       border-bottom: 1px solid var(--line);
+    }
+
+    .head-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      color: var(--ink);
     }
 
     .tabs {
       display: flex;
       gap: 4px;
+      margin-bottom: -1px;
     }
 
     .tabs button {
-      height: 46px;
-      padding: 0 10px;
+      height: 34px;
+      padding: 0 9px;
       border: 0;
       border-bottom: 2px solid transparent;
       background: transparent;
       color: var(--muted);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -235,14 +256,15 @@ import { IconComponent } from '../shared/icon.component';
     }
 
     .find-head > .icon-btn {
-      margin-bottom: 6px;
+      margin-top: 2px;
     }
 
     .find-body {
       display: flex;
+      flex: 1;
       flex-direction: column;
       gap: 14px;
-      padding: 18px 20px 16px;
+      padding: 16px 18px 14px;
     }
 
     .form-row {
@@ -349,7 +371,7 @@ import { IconComponent } from '../shared/icon.component';
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 20px;
+      padding: 11px 18px;
       border-top: 1px solid var(--line);
       background: var(--panel);
       border-radius: 0 0 14px 14px;

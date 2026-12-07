@@ -235,6 +235,10 @@ O renderer roda com `contextIsolation`, `sandbox` e sem `nodeIntegration`. Todo 
 
 ## Versões
 
+### 2.4.1
+
+- Ajuste das proporções do modal de localizar: mais compacto, com título visível e altura estável entre as abas.
+
 ### 2.4.0
 
 - Localizar e substituir agora em uma janela modal com abas **Localizar** e **Substituir**.
