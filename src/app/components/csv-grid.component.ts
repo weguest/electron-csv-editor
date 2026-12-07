@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { columnLetter, parseCsv } from '../core/csv';
 import { DocumentService } from '../core/services/document.service';
+import { SearchService } from '../core/services/search.service';
 import { SettingsService } from '../core/services/settings.service';
 import { CellValueDirective } from '../shared/cell-value.directive';
 import { IconComponent } from '../shared/icon.component';
@@ -81,6 +82,8 @@ interface RowMenuState {
                 class="cell"
                 [class.is-selected]="isSelected(row, col)"
                 [class.is-in-range]="isInSelection(row, col)"
+                [class.is-search-hit]="isSearchHit(row, col)"
+                [class.is-search-active]="isSearchActive(row, col)"
                 (mouseenter)="onCellMouseEnter(row, col, $event)"
               >
                 <input
@@ -396,6 +399,16 @@ interface RowMenuState {
       box-shadow: inset 0 0 0 2px var(--accent);
     }
 
+    .cell.is-search-hit {
+      background: var(--search-hit-bg);
+    }
+
+    .cell.is-search-active {
+      z-index: 3;
+      background: var(--search-active-bg);
+      box-shadow: inset 0 0 0 2px var(--search-border);
+    }
+
     .cell input {
       width: 100%;
       height: 100%;
@@ -544,6 +557,7 @@ interface RowMenuState {
 export class CsvGridComponent {
   protected readonly doc = inject(DocumentService);
   protected readonly settings = inject(SettingsService);
+  protected readonly search = inject(SearchService);
   protected readonly colLetter = columnLetter;
 
   private readonly destroyRef = inject(DestroyRef);
@@ -639,6 +653,22 @@ export class CsvGridComponent {
         }
       }, 30);
     });
+
+    effect(() => {
+      const match = this.search.activeMatch();
+      if (!match || !this.search.open()) {
+        return;
+      }
+
+      const element = this.viewport()?.nativeElement;
+      if (!element) {
+        return;
+      }
+
+      this.ensureRowVisible(element, match.row);
+      this.ensureColumnVisible(element, match.col);
+      this.scrollTop.set(element.scrollTop);
+    });
   }
 
   protected isHeaderRow(row: number): boolean {
@@ -663,6 +693,14 @@ export class CsvGridComponent {
       col >= range.startCol &&
       col <= range.endCol
     );
+  }
+
+  protected isSearchHit(row: number, col: number): boolean {
+    return this.search.open() && this.search.hitKeys().has(`${row}:${col}`);
+  }
+
+  protected isSearchActive(row: number, col: number): boolean {
+    return this.search.open() && this.search.activeKey() === `${row}:${col}`;
   }
 
   protected onCellMouseDown(row: number, col: number, event: MouseEvent): void {

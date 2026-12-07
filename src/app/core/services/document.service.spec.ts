@@ -81,4 +81,26 @@ describe('DocumentService', () => {
     doc.loadFile({ name: 'teste.csv', filePath: null, content: 'id,nome\n1,Ana\n' });
     expect(doc.selection()).toEqual({ row: 1, col: 0 });
   });
+
+  it('aplica várias alterações de célula como um único passo de undo', () => {
+    doc.setCell(0, 0, 'a');
+    doc.setCell(0, 1, 'b');
+    doc.commitCellEdit();
+
+    const count = doc.applyCellChanges([
+      { row: 0, col: 0, value: 'A' },
+      { row: 0, col: 1, value: 'B' },
+      { row: 0, col: 0, value: 'A' },
+    ]);
+
+    expect(count).toBe(2);
+    expect(doc.matrix()[0]).toEqual(['A', 'B', '', '', '']);
+    expect(doc.dirty()).toBe(true);
+
+    doc.undo();
+    expect(doc.matrix()[0]).toEqual(['a', 'b', '', '', '']);
+
+    doc.redo();
+    expect(doc.matrix()[0]).toEqual(['A', 'B', '', '', '']);
+  });
 });

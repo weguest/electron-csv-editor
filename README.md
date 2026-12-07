@@ -26,6 +26,7 @@ O executável não tem assinatura de código; o Windows SmartScreen pode pedir c
 - **Duplicar a linha selecionada** pelo menu **Linha**, menu da linha ou `Ctrl+D`.
 - **Selecionar um intervalo** arrastando sobre as células ou com `Shift+clique`, e **copiar para o Excel** com `Ctrl+C`, `Ctrl+Shift+C` ou o botão da barra.
 - **Copiar a linha inteira** pelo menu da linha.
+- **Localizar e substituir** com `Ctrl+F` e `Ctrl+H`, destaque dos resultados, diferença de maiúsculas, célula inteira e substituição em lote desfazível.
 - **Destaque suave na linha ativa**, deixando claro onde você está sem competir com a célula selecionada.
 - **Menu de contexto na linha** (botão direito no número ou clique no `⋮`): duplicar, adicionar linha acima/abaixo e excluir.
 - **Separador global**: vírgula, ponto e vírgula, tabulação, pipe ou caractere personalizado.
@@ -43,7 +44,7 @@ A barra está organizada em grupos:
 - **Copiar** — copia a seleção atual para o Excel.
 - **Linha / Coluna** — menus suspensos com duplicar, inserir e excluir.
 
-O separador global fica na barra de status e nas configurações, sem um segundo controle na barra.
+O separador global fica na barra de status e nas configurações, sem um segundo controle na barra. No canto direito, o ícone de busca abre o localizar.
 
 ![Barra de ferramentas](docs/toolbar.png)
 
@@ -156,6 +157,20 @@ Depois use o botão de copiar na barra, `Ctrl+C` ou `Ctrl+Shift+C`. O conteúdo 
 
 No Excel, basta selecionar a célula inicial e usar `Ctrl+V`.
 
+## Localizar e substituir
+
+Abra com `Ctrl+F`, pelo ícone de busca no canto direito da barra ou pelo menu **Editar → Localizar**. Use `Ctrl+H` (ou o botão **Substituir…**) para mostrar o campo de substituição.
+
+- `Enter` / `Shift+Enter` navegam pelos resultados.
+- **Aa** diferencia maiúsculas de minúsculas.
+- **Célula inteira** localiza somente células cujo conteúdo seja exatamente o texto pesquisado.
+- Os resultados ficam destacados na grade; o resultado ativo é o mais forte.
+- **Substituir** altera o resultado atual; **Substituir tudo** altera todas as células encontradas.
+- Toda substituição em lote vira **um único passo de desfazer** (`Ctrl+Z`).
+- `Esc` fecha a barra e devolve o foco para a grade.
+
+![Localizar e substituir](docs/find.png)
+
 ## Atalhos
 
 | Ação | Atalho |
@@ -168,6 +183,8 @@ No Excel, basta selecionar a célula inicial e usar `Ctrl+V`.
 | Refazer | `Ctrl+Y` / `Ctrl+Shift+Z` |
 | Duplicar linha selecionada | `Ctrl+D` |
 | Copiar seleção/intervalo para o Excel | `Ctrl+C` ou `Ctrl+Shift+C` |
+| Localizar | `Ctrl+F` |
+| Localizar e substituir | `Ctrl+H` |
 | Configurações | `Ctrl+,` |
 | Próxima célula | `Tab` |
 | Linha abaixo / acima | `Enter` / `Shift+Enter` |
@@ -218,6 +235,12 @@ O conteúdo dos arquivos é sempre lido e gravado em **UTF-8**. A opção de BOM
 O renderer roda com `contextIsolation`, `sandbox` e sem `nodeIntegration`. Todo acesso a arquivos e configurações passa por IPC explícito no processo principal, e a janela tem uma Content Security Policy restritiva.
 
 ## Versões
+
+### 2.3.0
+
+- Localizar no documento com destaque de todos os resultados, navegação e opções de maiúsculas/minúsculas e célula inteira.
+- Localizar e substituir, com substituição do resultado atual ou de todos, em um único passo de desfazer.
+- Barra de localizar acessível pelo `Ctrl+F`/`Ctrl+H`, pelo ícone de busca na barra e pelo menu Editar.
 
 ### 2.2.0
 

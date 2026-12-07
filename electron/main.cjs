@@ -102,6 +102,13 @@ function buildMenu() {
         { label: 'Copiar', accelerator: 'CmdOrCtrl+C', click: () => sendMenuAction('copy') },
         { role: 'paste', label: 'Colar' },
         { role: 'selectAll', label: 'Selecionar tudo' },
+        { type: 'separator' },
+        { label: 'Localizar', accelerator: 'CmdOrCtrl+F', click: () => sendMenuAction('find') },
+        {
+          label: 'Localizar e substituir',
+          accelerator: 'CmdOrCtrl+H',
+          click: () => sendMenuAction('replace'),
+        },
       ],
     },
     {

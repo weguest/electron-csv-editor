@@ -58,7 +58,12 @@
     (save)="save()"
     (saveAs)="saveAs()"
     (copySelection)="copySelection()"
+    (find)="openFind('find')"
   />
+
+  @if (doc.hasDocument() && search.open()) {
+    <app-find-bar />
+  }
 
   @if (doc.hasDocument()) {
     <main class="workspace">

@@ -193,6 +193,17 @@ type ToolbarMenu = 'row' | 'column';
       </div>
 
       <span class="spacer"></span>
+
+      <button
+        type="button"
+        class="icon-btn"
+        [disabled]="!doc.hasDocument()"
+        (click)="find.emit()"
+        title="Localizar (Ctrl+F)"
+        aria-label="Localizar"
+      >
+        <app-icon name="search" [size]="16" />
+      </button>
     </div>
   `,
   styles: `
@@ -368,6 +379,7 @@ export class ToolbarComponent {
   readonly save = output<void>();
   readonly saveAs = output<void>();
   readonly copySelection = output<void>();
+  readonly find = output<void>();
 
   protected readonly openMenu = signal<ToolbarMenu | null>(null);
 

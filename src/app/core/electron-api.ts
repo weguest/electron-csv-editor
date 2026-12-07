@@ -8,6 +8,8 @@ export type MenuAction =
   | 'duplicate-row'
   | 'copy'
   | 'copy-selection'
+  | 'find'
+  | 'replace'
   | 'settings';
 
 export interface OpenedFilePayload {

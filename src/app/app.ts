@@ -22,10 +22,12 @@ import { ConfirmService } from './core/services/confirm.service';
 import { ClipboardService } from './core/services/clipboard.service';
 import { DocumentService } from './core/services/document.service';
 import { FileService, OpenedFile, SavedFile } from './core/services/file.service';
+import { SearchService } from './core/services/search.service';
 import { SettingsService } from './core/services/settings.service';
 import { ToastService } from './core/services/toast.service';
 import { ConfirmDialogComponent } from './components/confirm-dialog.component';
 import { CsvGridComponent } from './components/csv-grid.component';
+import { FindBarComponent } from './components/find-bar.component';
 import { SettingsDialogComponent } from './components/settings-dialog.component';
 import { ToastsComponent } from './components/toasts.component';
 import { ToolbarComponent } from './components/toolbar.component';
@@ -36,6 +38,7 @@ import { IconComponent, IconName } from './shared/icon.component';
   imports: [
     ToolbarComponent,
     CsvGridComponent,
+    FindBarComponent,
     SettingsDialogComponent,
     ConfirmDialogComponent,
     ToastsComponent,
@@ -47,6 +50,7 @@ import { IconComponent, IconName } from './shared/icon.component';
 export class App {
   protected readonly doc = inject(DocumentService);
   protected readonly settings = inject(SettingsService);
+  protected readonly search = inject(SearchService);
   protected readonly toast = inject(ToastService);
 
   private readonly files = inject(FileService);
@@ -158,6 +162,10 @@ export class App {
     this.settingsOpen.set(true);
   }
 
+  protected openFind(mode: 'find' | 'replace' = 'find'): void {
+    this.search.openAt(mode);
+  }
+
   protected async newDocument(): Promise<void> {
     if (!(await this.confirmDiscard())) {
       return;
@@ -245,6 +253,9 @@ export class App {
         void (event.shiftKey ? this.saveAs() : this.save());
         break;
       case 'z':
+        if (this.shouldUseTextHistory(event)) {
+          break;
+        }
         event.preventDefault();
         if (event.shiftKey) {
           this.doc.redo();
@@ -253,6 +264,9 @@ export class App {
         }
         break;
       case 'y':
+        if (this.shouldUseTextHistory(event)) {
+          break;
+        }
         event.preventDefault();
         this.doc.redo();
         break;
@@ -261,10 +275,26 @@ export class App {
         this.duplicateSelectedRow();
         break;
       case 'c':
-        if (event.shiftKey || this.doc.selectedCellCount() > 1) {
+        if (event.shiftKey) {
           event.preventDefault();
           void this.copySelection();
+        } else {
+          const target = event.target;
+          const isGridCell =
+            target instanceof HTMLInputElement && target.hasAttribute('data-cell');
+          if (isGridCell && this.doc.selectedCellCount() > 1) {
+            event.preventDefault();
+            void this.copySelection();
+          }
         }
+        break;
+      case 'f':
+        event.preventDefault();
+        this.openFind('find');
+        break;
+      case 'h':
+        event.preventDefault();
+        this.openFind('replace');
         break;
       case ',':
         event.preventDefault();
@@ -450,6 +480,14 @@ export class App {
     this.doc.duplicateRow(row);
   }
 
+  private shouldUseTextHistory(event: KeyboardEvent): boolean {
+    const target = event.target;
+    const isTextInput =
+      target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+    const isGridCell = target instanceof HTMLInputElement && target.hasAttribute('data-cell');
+    return isTextInput && !isGridCell;
+  }
+
   protected async copyRow(row: number): Promise<void> {
     const values = this.doc.rowValues(row);
     if (!values) {
@@ -488,12 +526,11 @@ export class App {
     const active = document.activeElement;
     const input =
       active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement ? active : null;
-    const dialogOpen = document.querySelector('dialog[open]') !== null;
 
-    if (dialogOpen) {
-      if (input) {
-        await this.copyInputSelection(input);
-      }
+    // Em campos de texto fora da grade (localizar, configurações), copia a
+    // seleção do próprio campo, mesmo que exista um intervalo na planilha.
+    if (input && !(input instanceof HTMLInputElement && input.hasAttribute('data-cell'))) {
+      await this.copyInputSelection(input);
       return;
     }
 
@@ -563,6 +600,18 @@ export class App {
       return;
     }
 
+    if (action === 'undo' || action === 'redo') {
+      const active = document.activeElement;
+      const isTextInput =
+        active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement;
+      const isGridCell = active instanceof HTMLInputElement && active.hasAttribute('data-cell');
+      if (isTextInput && !isGridCell) {
+        document.execCommand(action);
+        active.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
+    }
+
     if (this.settingsOpen()) {
       return;
     }
@@ -591,6 +640,12 @@ export class App {
         break;
       case 'copy-selection':
         void this.copySelection();
+        break;
+      case 'find':
+        this.openFind('find');
+        break;
+      case 'replace':
+        this.openFind('replace');
         break;
       case 'settings':
         this.openSettings();

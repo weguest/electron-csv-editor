@@ -17,6 +17,10 @@ export interface CellRange {
 
 type HistoryEntry =
   | { kind: 'cell'; row: number; col: number; before: string; after: string }
+  | {
+      kind: 'cells';
+      changes: { row: number; col: number; before: string; after: string }[];
+    }
   | { kind: 'row-insert'; index: number; values?: string[] }
   | { kind: 'row-delete'; index: number; values: string[] }
   | { kind: 'col-insert'; index: number }
@@ -170,6 +174,43 @@ export class DocumentService {
       rows.push(this.data[row].slice(range.startCol, range.endCol + 1));
     }
     return rows;
+  }
+
+  /**
+   * Aplica várias alterações de célula como um único passo de undo.
+   * Usado por localizar/substituir. Retorna quantas células mudaram.
+   */
+  applyCellChanges(changes: readonly { row: number; col: number; value: string }[]): number {
+    this.commitCellEdit();
+
+    const unique = new Map<string, { row: number; col: number; value: string }>();
+    for (const change of changes) {
+      if (!this.isInside(change.row, change.col)) {
+        continue;
+      }
+      unique.set(`${change.row}:${change.col}`, change);
+    }
+
+    const effective: { row: number; col: number; before: string; after: string }[] = [];
+    for (const change of unique.values()) {
+      const before = this.data[change.row][change.col];
+      if (before !== change.value) {
+        effective.push({ row: change.row, col: change.col, before, after: change.value });
+      }
+    }
+
+    if (effective.length === 0) {
+      return 0;
+    }
+
+    for (const change of effective) {
+      this.data[change.row][change.col] = change.after;
+    }
+
+    this.pushHistory({ kind: 'cells', changes: effective });
+    this.dirty.set(true);
+    this.bump();
+    return effective.length;
   }
 
   markSaved(file: SavedFile, content: string): void {
@@ -497,6 +538,13 @@ export class DocumentService {
           this.data[entry.row][entry.col] = entry.before;
         }
         break;
+      case 'cells':
+        for (const change of entry.changes) {
+          if (this.data[change.row]?.[change.col] !== undefined) {
+            this.data[change.row][change.col] = change.before;
+          }
+        }
+        break;
       case 'row-insert':
         this.data.splice(entry.index, 1);
         break;
@@ -529,6 +577,13 @@ export class DocumentService {
       case 'cell':
         if (this.data[entry.row]?.[entry.col] !== undefined) {
           this.data[entry.row][entry.col] = entry.after;
+        }
+        break;
+      case 'cells':
+        for (const change of entry.changes) {
+          if (this.data[change.row]?.[change.col] !== undefined) {
+            this.data[change.row][change.col] = change.after;
+          }
         }
         break;
       case 'row-insert':

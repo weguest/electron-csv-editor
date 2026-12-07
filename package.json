@@ -1,6 +1,6 @@
 {
   "name": "electron-csv-editor",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Electron CSV Editor — editor de arquivos CSV para desktop, feito com Angular e Electron.",
   "author": {
     "name": "Jose",
