@@ -57,45 +57,47 @@ import { IconComponent } from '../shared/icon.component';
 
         <div class="find-body">
           <div class="form-row">
-            <label class="field-label" for="find-query">Localizar</label>
-            <div class="input-row">
-              <div class="text-field">
-                <app-icon name="search" [size]="14" />
-                <input
-                  #findInput
-                  id="find-query"
-                  type="text"
-                  autocomplete="off"
-                  spellcheck="false"
-                  placeholder="Texto para localizar"
-                  [value]="search.query()"
-                  (input)="onQueryInput($event)"
-                  (keydown)="onFindKeydown($event)"
-                />
+            <div class="field-head">
+              <label class="field-label" for="find-query">Localizar</label>
+              <div class="results">
+                <span class="match-count" [class.is-empty]="!search.query()">
+                  {{ matchLabel() }}
+                </span>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  [disabled]="search.matches().length === 0"
+                  (click)="search.previous()"
+                  title="Resultado anterior (Shift+Enter)"
+                  aria-label="Resultado anterior"
+                >
+                  <app-icon name="chevronUp" [size]="14" />
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  [disabled]="search.matches().length === 0"
+                  (click)="search.next()"
+                  title="Próximo resultado (Enter)"
+                  aria-label="Próximo resultado"
+                >
+                  <app-icon name="chevronDown" [size]="14" />
+                </button>
               </div>
-              <span class="match-count" [class.is-empty]="!search.query()">
-                {{ matchLabel() }}
-              </span>
-              <button
-                type="button"
-                class="icon-btn"
-                [disabled]="search.matches().length === 0"
-                (click)="search.previous()"
-                title="Resultado anterior (Shift+Enter)"
-                aria-label="Resultado anterior"
-              >
-                <app-icon name="chevronUp" [size]="14" />
-              </button>
-              <button
-                type="button"
-                class="icon-btn"
-                [disabled]="search.matches().length === 0"
-                (click)="search.next()"
-                title="Próximo resultado (Enter)"
-                aria-label="Próximo resultado"
-              >
-                <app-icon name="chevronDown" [size]="14" />
-              </button>
+            </div>
+            <div class="text-field">
+              <app-icon name="search" [size]="14" />
+              <input
+                #findInput
+                id="find-query"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Texto para localizar"
+                [value]="search.query()"
+                (input)="onQueryInput($event)"
+                (keydown)="onFindKeydown($event)"
+              />
             </div>
           </div>
 
@@ -273,6 +275,14 @@ import { IconComponent } from '../shared/icon.component';
       gap: 5px;
     }
 
+    .field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 24px;
+    }
+
     .field-label {
       font-size: 9.5px;
       font-weight: 700;
@@ -281,10 +291,15 @@ import { IconComponent } from '../shared/icon.component';
       color: var(--faint);
     }
 
-    .input-row {
+    .results {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 1px;
+    }
+
+    .results .icon-btn {
+      width: 24px;
+      height: 24px;
     }
 
     .text-field {
@@ -327,7 +342,8 @@ import { IconComponent } from '../shared/icon.component';
     }
 
     .match-count {
-      min-width: 92px;
+      min-width: 78px;
+      text-align: right;
       font-size: 11px;
       color: var(--muted);
       white-space: nowrap;

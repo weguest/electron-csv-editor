@@ -235,6 +235,10 @@ O renderer roda com `contextIsolation`, `sandbox` e sem `nodeIntegration`. Todo 
 
 ## Versões
 
+### 2.4.2
+
+- Campos **Localizar** e **Substituir por** agora têm a mesma largura; o contador e as setas de navegação ficam na linha do rótulo.
+
 ### 2.4.1
 
 - Ajuste das proporções do modal de localizar: mais compacto, com título visível e altura estável entre as abas.
