@@ -11,8 +11,8 @@
 
 Baixe a versão mais recente na página de **[Releases](https://github.com/weguest/electron-csv-editor/releases/latest)**:
 
-- **Instalador (NSIS)**: `Electron-CSV-Editor-<versão>-setup.exe`
-- **Portátil**: `Electron-CSV-Editor-<versão>-portable.exe` (não precisa instalar)
+- **Instalador (NSIS)**: `Electron-CSV-Editor-<versão>-setup.exe` — recomendado para uso diário; abre em cerca de 1 segundo.
+- **Portátil**: `Electron-CSV-Editor-<versão>-portable.exe` (não precisa instalar) — extrai os arquivos do Electron a cada execução, por isso leva alguns segundos e mostra uma tela de carregamento antes de abrir.
 - Cada release inclui `SHA256SUMS.txt` para conferir os downloads.
 
 O executável não tem assinatura de código; o Windows SmartScreen pode pedir confirmação na primeira execução.
@@ -57,10 +57,17 @@ O separador global fica na barra de status e nas configurações, sem um segundo
 
 ```bash
 npm install
+npm run desktop   # compila o Angular e abre a versão de produção
+npm run electron  # abre direto o último build, sem recompilar (~1s)
+```
+
+Para desenvolver com recarga automática:
+
+```bash
 npm run dev
 ```
 
-`npm run dev` inicia o servidor do Angular e abre a janela do Electron apontando para ele.
+`npm run dev` sobe o servidor do Angular em `127.0.0.1:14200` (porta dedicada, sem conflitar com outros projetos na 4200). O Electron abre na hora com o último build e troca para o servidor de desenvolvimento assim que ele termina de compilar; se ainda não existir build, a janela aguarda o servidor.
 
 Para trabalhar apenas na interface, no navegador:
 
@@ -75,6 +82,7 @@ Nesse modo, abrir/salvar usam os recursos do navegador (input de arquivo e downl
 ```bash
 npm run build            # compila o renderer Angular em dist/csv-editor
 npm run desktop          # compila e abre a versão de produção no Electron
+npm run electron         # abre o último build no Electron
 npm run pack             # gera um app desempacotado em release/
 npm run dist             # gera instalador NSIS + executável portátil
 npm run dist:portable    # gera somente o executável portátil
@@ -85,7 +93,7 @@ Os artefatos saem em `release/`:
 - `Electron-CSV-Editor-<versão>-setup.exe`
 - `Electron-CSV-Editor-<versão>-portable.exe`
 
-O instalador e o portátil usam o ícone em `build/icon.png`. Para regenerá-lo:
+O instalador e o portátil usam o ícone em `build/icon.png`; o portátil também usa a tela de carregamento `build/splash.bmp` enquanto extrai os arquivos. Para regenerar o ícone:
 
 ```bash
 npm run icon

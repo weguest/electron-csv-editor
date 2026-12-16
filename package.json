@@ -1,6 +1,6 @@
 {
   "name": "electron-csv-editor",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "description": "Electron CSV Editor — editor de arquivos CSV para desktop, feito com Angular e Electron.",
   "author": {
     "name": "Jose",
@@ -21,7 +21,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "dev": "concurrently -k -n renderer,electron -c cyan,magenta \"ng serve --port 4200\" \"wait-on http://localhost:4200 && cross-env ELECTRON_START_URL=http://localhost:4200 electron .\"",
+    "dev": "concurrently -k -n renderer,electron -c cyan,magenta \"ng serve --host 127.0.0.1 --port 14200\" \"cross-env ELECTRON_START_URL=http://127.0.0.1:14200 electron .\"",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
@@ -66,7 +66,9 @@
       "artifactName": "Electron-CSV-Editor-${version}-setup.${ext}"
     },
     "portable": {
-      "artifactName": "Electron-CSV-Editor-${version}-portable.${ext}"
+      "artifactName": "Electron-CSV-Editor-${version}-portable.${ext}",
+      "useZip": true,
+      "splashImage": "build/splash.bmp"
     }
   },
   "private": true,
@@ -88,7 +90,6 @@
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "typescript": "~6.0.2",
-    "vitest": "^5.0.0",
-    "wait-on": "^9.5.1"
+    "vitest": "^5.0.0"
   }
 }

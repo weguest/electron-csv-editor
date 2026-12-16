@@ -157,6 +157,34 @@ async function handleClose(event) {
   }
 }
 
+function isDevServerReady(url) {
+  return fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(1500) })
+    .then((response) => response.ok)
+    .catch(() => false);
+}
+
+async function loadDevRenderer(win) {
+  // Em desenvolvimento, mostra o último build imediatamente enquanto o
+  // servidor do Angular compila; quando ele responde, troca para a URL de dev.
+  if (fsSync.existsSync(rendererIndex)) {
+    win.loadFile(rendererIndex).catch(() => {});
+  }
+
+  while (!win.isDestroyed()) {
+    if (await isDevServerReady(devUrl)) {
+      if (!win.isDestroyed()) {
+        try {
+          await win.loadURL(devUrl);
+          return;
+        } catch {
+          // Servidor ainda instável: tenta novamente no próximo ciclo.
+        }
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1320,
@@ -203,7 +231,7 @@ function createWindow() {
   });
 
   if (devUrl) {
-    win.loadURL(devUrl);
+    void loadDevRenderer(win);
   } else {
     win.loadFile(rendererIndex).catch(() => {
       dialog.showErrorBox(
